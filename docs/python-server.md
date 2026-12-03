@@ -127,8 +127,11 @@ Legacy descriptor reads accept json-simple's optional separators and literal con
 Partitioned collector publications include optional descriptor ID lists for each
 immutable part, including nested activities. A descriptor request reads and
 checksum-verifies the matching part instead of decoding the entire namespace.
-Older publications and missing or inconsistent hints fall back to a verified
-scan. The collector adds hints at its next publication, without rewriting
+When hourly reports count every record as an event, complete ownership lists
+let the server look up independently written dated descriptors directly.
+For missing or inconsistent hints in other publications, the server scans
+the remaining candidates and reuses IDs from previously verified, unchanged parts.
+The collector adds hints at its next publication, without rewriting
 unchanged event parts or forcing a timeline reindex.
 Hints are omitted if they would exceed the publication index's byte budget.
 

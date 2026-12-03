@@ -4,6 +4,17 @@ Version 2.9.7 moves the application server, public collectors and Windows runtim
 to Python while preserving the JavaScript browser interface and existing timeline
 record formats. The previous 2.9.6 release remains available for rollback.
 
+## December 3, 2026 source update
+
+Opening event details could time out while the server searched the archive for
+a descriptor that already existed in a dated file. The server now goes directly
+to that file when the archive's ownership lists and hourly event counts rule
+out a match. For partitioned archives with nested activities or incomplete
+lookup information, it reuses record IDs from files it has already verified.
+
+All nine descriptor lookup tests passed, including a first request that read
+zero archive parts.
+
 ## Changes
 
 - The server implements API v1 model and dataset administration, users and groups,
