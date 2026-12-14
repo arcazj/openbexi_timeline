@@ -220,6 +220,7 @@ export class TimelineResults {
     commit() {
         if (this.gesture) { this.queued = true; return; }
         const timeline = this.timeline, scene = timeline.ob_scene[0];
+        const started=performance.now();
         const previous = this.committed;
         try {
             this.prepare(this.remoteData || timeline.staticData, this.remoteMetadata);
@@ -236,6 +237,11 @@ export class TimelineResults {
             this.preserveVisible = false;
             this.pending = false;
             this.loading = false;
+            const loader=timeline.ob_loader;
+            if (loader?.navigation?.enabled) {
+                const elapsed=performance.now()-started;
+                loader.renderTime=loader.renderTime===undefined ? elapsed : loader.renderTime*.75+elapsed*.25;
+            }
             this.updateUI();
             this.explorer.schedule();
         } catch (error) {
@@ -305,6 +311,7 @@ export class TimelineResults {
         this.gesture = false;
         this.captureRanges();
         this.scaleEngaged = true;
+        this.timeline.ob_loader?.flush?.();
         if (this.queued) { this.queued = false; this.request(); }
         if (this.resizeQueued) { this.resizeQueued = false; window.dispatchEvent(new Event('resize')); }
         this.updateUI();
@@ -445,6 +452,10 @@ export class TimelineResults {
         if(render)this.request();
         if (!this.timeline.staticData && this.remoteMetadata) {
             clearTimeout(this.navigationTimer);
+            if (this.timeline.ob_loader?.navigation?.enabled) {
+                this.timeline.ob_loader.navigationChanged();
+                return;
+            }
             this.navigationTimer=setTimeout(()=>{this.navigationTimer=null;this.timeline.load_data(0);},immediate ? 0 : 150);
         }
     }
@@ -464,10 +475,11 @@ export class TimelineResults {
         const main = this.ranges.get(mainBand?.name) || (mainBand?.timeScale?
             {from:mainBand.timeScale.from,to:mainBand.timeScale.to}:mainBand?.range?
                 finiteRange(time(mainBand.range.from),time(mainBand.range.to)):this.ranges.values().next().value || this.domain);
-        const ratio = Math.max(1, Math.min(12, Number(band.overviewContextRatio) || 4));
+        const nav=this.timeline.ob_loader?.navigation;
+        const ratio = nav?.enabled ? nav.contextRatio(band) : Math.max(1,Math.min(12,Number(band.overviewContextRatio) || 4));
         const span = Math.max(main.to-main.from, saved?.manual ? saved.to-saved.from : authored ?
             Math.abs(time(authored.to)-time(authored.from)) : saved && this.overviewDefaultsFrozen ? saved.to-saved.from :
-                Math.min(this.domain.to-this.domain.from,(main.to-main.from)*ratio));
+                Math.min(nav?.enabled ? Infinity : this.domain.to-this.domain.from,(main.to-main.from)*ratio));
         const center=(main.from+main.to)/2;
         saved={...saved,...finiteRange(center-span/2,center+span/2),authored:Boolean(authored)};
         this.overviewRanges.set(band.name, saved);
@@ -490,6 +502,7 @@ export class TimelineResults {
         const radius=Math.max(center-this.domain.from,this.domain.to-center,(main.to-main.from)/2);
         this.overviewRanges.set(name,{from:center-radius,to:center+radius,manual:true});
         this.refreshOverview(name);
+        if (this.timeline.ob_loader?.navigation?.enabled) this.timeline.ob_loader.navigationChanged();
     }
 
     panOverview(name, fraction) {
@@ -512,6 +525,7 @@ export class TimelineResults {
             const anchor=(range.from+range.to)/2;
             this.overviewRanges.set(band.name,{...zoomMappedRange(map,range,anchor,factor,.5,{constrainToDomain:false}),manual:true});
             this.refreshOverview(band.name);
+            if (timeline.ob_loader?.navigation?.enabled) timeline.ob_loader.navigationChanged();
             return;
         }
         const wasGesture = this.gesture;
@@ -905,8 +919,9 @@ export class TimelineResults {
         this.toolbar.hidden = !this.supported && !active && !this.state.auto;
         for (const control of this.matchControls) control.hidden = !active;
         t.ob_search_input.setAttribute('aria-invalid', this.error || this.searchError ? 'true' : 'false');
-        const working=Boolean(this.loading || this.fetching || this.pending && !this.presentationUpdate || this.explorer.seeking);
         const coverage=this.visibleCoverage();
+        const background=t.ob_loader?.navigation?.enabled && coverage.complete && this.snapshot?.query===this.state.query;
+        const working=Boolean(this.loading || this.fetching && !background || this.pending && !this.presentationUpdate || this.explorer.seeking);
         const status = this.error ? (this.snapshot?.entries.length?'Update unavailable — displayed records retained':'Source unavailable — open details') : this.cancelled ? 'Loading cancelled' : working && !coverage.warnings.length && !coverage.limited ? '' :
             !this.supported ? 'Match controls unavailable' : coverage.limited ? 'Data limit reached' : !coverage.complete ? 'Partial data' :
                 this.snapshot?.hasCondition && !this.snapshot.matchingKeys.length ? 'No matches' : '';

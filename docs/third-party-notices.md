@@ -58,7 +58,7 @@ rights. The owner must review provenance and permissions for the selected paid
 bundle. This document records release-review work still needed; it is not a
 claim that every dependency or asset has been cleared for commercial use.
 
-## Python distributions in 2.9.7
+## Python distributions in 2.9.8
 
 The Windows installer also bundles the Python 3.13.16 embeddable runtime,
 its PSF license, SQLite/OpenSSL notices, and installed Python distribution

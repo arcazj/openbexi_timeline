@@ -143,7 +143,7 @@ class ManagedScheduler:
             self.running[ident] = value
             self.collector.entries[key] = dict(value, runner=self.runner, scheduler=self, ident=ident,
                 next_current=0., next_history=0., history=None, history_unit=None, stream_jobs=[], day=None,
-                pending_history={},
+                pending_history={}, current_revision=None, next_probe=0.,
                 lease=lease, configuration=identity(entry))
             self.collector.order.append(key)
             self.collector.history_order.append(key)
@@ -254,6 +254,7 @@ class ContinuousCollector:
         if not history:
             for job in jobs:
                 metrics = job['result'].get('metrics', {})
+                entry['current_revision'] = metrics.get('current_input_revision')
                 if 'pending_history_dates' in metrics:
                     with self.guard:
                         entry['pending_history'] = {item['date']: item['modified_ns'] for item in metrics['pending_history_dates']}
@@ -271,6 +272,26 @@ class ContinuousCollector:
                      safe_text(context.namespace), safe_text(context.source['id']), safe_text(active['namespace']))
         while not active['done'].wait(.1): context.check_cancelled()
         context.check_cancelled()
+
+    def _check_during_history(self, entry, active, now, today):
+        # The historical writer owns this source's job lease. A read-only
+        # revision check can still detect an arrival without opening a job.
+        if not entry['automatic'] or active['cancel'].is_set(): return
+        if entry['day'] == today:
+            if entry['current_revision'] is None or now < entry['next_probe']: return
+            entry['next_probe'] = now + max(5, entry['policy'].get('interval_seconds', 2))
+            runner = entry['runner']
+            group, source = runner.configuration.sources(entry['namespace'], entry['source'])[0]
+            converter = runner.registry.load(source['converter_plugin'], 'converter', entry['policy']['mode'], source.get('options', {}))
+            probe = getattr(converter, 'current_input_revision', None)
+            if probe is None or probe(source, group['target_path'], today) == entry['current_revision']: return
+        with self.guard:
+            if self.history_run is active and not active['cancel'].is_set():
+                active['cancel'].set()
+                entry['next_current'] = 0.
+                self.current_idle.discard(entry['source_key'])
+                LOG.info('%s/%s: current input changed during backfill; checking current input next',
+                         safe_text(entry['namespace']), safe_text(entry['source']))
 
     def step(self, *, namespace=None, current_only=False, history_only=False):
         """Run one priority unit; exposed for deterministic scheduling tests."""
@@ -290,9 +311,12 @@ class ContinuousCollector:
             # Once checked, let history advance before repeating that idle poll.
             if not current_only and entry['source_key'] in self.current_idle and entry['day'] == today: continue
             with self.guard:
-                # A namespace's sources and backfill share one output owner.
-                if self.history_run and self.history_run['namespace'] == entry['namespace']: continue
-                self.current_jobs.add(entry['source_key'])
+                active = self.history_run
+                same_namespace = active and active['namespace'] == entry['namespace']
+                if not same_namespace: self.current_jobs.add(entry['source_key'])
+            if same_namespace:
+                self._check_during_history(entry, active, now, today)
+                continue
             try:
                 entry['day'] = today
                 if entry['automatic']:

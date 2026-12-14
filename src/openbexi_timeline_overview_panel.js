@@ -160,9 +160,14 @@ function syncAxis(axis, timeline, index, band, mesh, width, baseline) {
             axis.group.appendChild(tick.line);
         }
         attributes(tick.line, {x1: x, x2: x, y1: baseline - 12, y2: baseline - 9, stroke: band.dateColor || '#7c8991'});
-        const label = formatTimelineValue(time, timeline.staticTimeAxis, format || 'HH:mm',
-            timeline.params[0].displayOffsetMinutes || 0);
-        const labelWidth = timeline.getTextWidth(label, '600 '+config.axisFontSize+'px Arial', 0);
+        const offset=timeline.params[0].displayOffsetMinutes || 0;
+        if (tick.axis!==timeline.staticTimeAxis || tick.offset!==offset || tick.fontSize!==config.axisFontSize) {
+            tick.text=formatTimelineValue(time,timeline.staticTimeAxis,format || 'HH:mm',offset);
+            // The tick owns this measurement until it leaves the Overview.
+            tick.width=timeline.getTextWidth(tick.text,'600 '+config.axisFontSize+'px Arial',0,false);
+            tick.axis=timeline.staticTimeAxis;tick.offset=offset;tick.fontSize=config.axisFontSize;
+        }
+        const label=tick.text,labelWidth=tick.width;
         const labelX = Math.max(labelWidth / 2 + 1, Math.min(width - labelWidth / 2 - 1, x));
         const left = labelX - labelWidth / 2;
         const right = labelX + labelWidth / 2;
@@ -283,9 +288,9 @@ function syncPanel(timeline, index, band, panels, position, count) {
     // expose a second copy from the canvas below the main bands.
     mesh.visible=false;
     Object.assign(state, {index, band, width});
-    state.panel.hidden = false;
+    if (state.panel.hidden) state.panel.hidden = false;
     styles(state.panel, {width: viewportWidth + 'px', height: height + 'px', bottom:(count-position-1)*height+'px'});
-    state.panel.dataset.overviewBand=band.name;
+    if (state.panel.dataset.overviewBand!==band.name) state.panel.dataset.overviewBand=band.name;
     const background = band.color || '#dfe7e9';
     if (state.backgroundColor !== background) {
         state.panel.style.background = background;
@@ -333,12 +338,21 @@ function syncPanel(timeline, index, band, panels, position, count) {
     const scaleY = (height - contentTop - 20) / Math.max(1, top - bottom);
     const y = value => contentTop + (top - value) * scaleY;
     const highlight=searchActive && timeline.ob_results?.state.highlight !== false;
-    const key = projectionKey(band, width, height, highlight);
-    const sourceColors = regions.map(region => (timeline.ob_viewport?.fullBands || bands)
-        .find(source => source.name === region.sourceBand)?.color || region.color || background);
-    key.push(...sourceColors);
-    key.push(config);
-    if (!equalKey(state.projectionKey, key)) {
+    // Gestures defer data commits, so the existing arrays are stable. Avoid
+    // allocating and comparing a key with 15 values per activity every frame.
+    // Outside a gesture the full check still catches in-place edits.
+    const previous=state.projectionKey;
+    const translating=timeline.ob_results?.gesture && previous && previous[0]===band && previous[1]===band.timeScale &&
+        previous[2]===band.sessions && previous[3]===band.zones && previous[4]===regions &&
+        previous[5]===width && previous[6]===height;
+    let key,sourceColors;
+    if (!translating) {
+        key=projectionKey(band,width,height,highlight);
+        sourceColors=regions.map(region => (timeline.ob_viewport?.fullBands || bands)
+            .find(source => source.name === region.sourceBand)?.color || region.color || background);
+        key.push(...sourceColors,config);
+    }
+    if (!translating && !equalKey(previous,key)) {
         state.projectionKey = key;
         state.backgrounds.replaceChildren();
         regions.forEach((region, i) => {
@@ -465,7 +479,8 @@ function syncPanel(timeline, index, band, panels, position, count) {
         attributes(heading.count, {x: visibleLeft + viewportWidth - 8,y:stackedHeading?44:16,fill:highlight?config.matchStroke:config.headingColor,
             'font-weight':highlight?'bold':'normal','font-size':highlight?config.headingFontSize:config.countFontSize});
         const matches=searchActive?state.headingMatchCount+(state.headingMatchCount===1?' match · ':' matches · '):'';
-        const label = matches+state.headingRecordCount + (timeline.ob_results?.complete === false ?
+        const partial=timeline.ob_results?.complete===false || timeline.ob_loader?.background?.some(entry=>!entry.complete);
+        const label = matches+state.headingRecordCount + (partial ?
             ' loaded records / partial context' : ' records / full context');
         if (heading.count.textContent !== label) heading.count.textContent = label;
     }

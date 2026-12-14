@@ -62,11 +62,11 @@
           },
           {
             "file": "HBDS/plugins/earthquake/plugin.json",
-            "sha256": "562358ffffb4c91d12d4a1d3035c592a325b13430691d2c49d517006caf89029"
+            "sha256": "c5342d6f0a671a252c930cdbb39a8de480f5eca1ded405be6b2e9fa72e06e9f2"
           },
           {
             "file": "HBDS/plugins/volcano/plugin.json",
-            "sha256": "ca100e61d39fed4ac4fa8129542f360181667a485563becc8f7596eb2e77b949"
+            "sha256": "512b145f544144cf48058c366f1cbb7930363c4b2fdae291c7ffe304052e995e"
           },
           {
             "file": "HBDS/service.yml",
@@ -1943,7 +1943,7 @@
           "pluginManifests": [
             {
               "id": "earthquake",
-              "version": "2.9.7",
+              "version": "2.9.8",
               "api_version": "1",
               "runtime": "python",
               "capabilities": [
@@ -1977,7 +1977,7 @@
             },
             {
               "id": "volcano",
-              "version": "2.9.7",
+              "version": "2.9.8",
               "api_version": "1",
               "runtime": "python",
               "capabilities": [
@@ -2011,7 +2011,7 @@
             },
             {
               "id": "default",
-              "version": "2.9.7",
+              "version": "2.9.8",
               "api_version": "1",
               "runtime": "python",
               "capabilities": [
@@ -9093,7 +9093,7 @@
           },
           {
             "attributeId": "obt29_PluginManifest_version",
-            "value": "2.9.7"
+            "value": "2.9.8"
           },
           {
             "attributeId": "obt29_PluginManifest_api_version",
@@ -9272,7 +9272,7 @@
           },
           {
             "attributeId": "obt29_PluginManifest_version",
-            "value": "2.9.7"
+            "value": "2.9.8"
           },
           {
             "attributeId": "obt29_PluginManifest_api_version",

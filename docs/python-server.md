@@ -1,4 +1,4 @@
-# Python timeline server ? 2.9.7
+# Python timeline server ? 2.9.8
 
 The Python server serves the browser UI, timeline queries, HBDS editing and the complete API v1. It indexes timeline JSON in SQLite and implements model/dataset administration, users, groups, permissions, entitlements, configuration files, model history and optional AI assistance in Python.
 
@@ -116,7 +116,7 @@ status report, keeps already loaded records, and can be resumed with Retry.
 | Other `/api/v1/...` routes | Native Python administration with scoped authentication, ETags, history, configuration CRUD and optional AI |
 | Public UI assets | Explicit public-asset allowlist; source data, deployment YAML, state and hidden files are not served |
 
-Startup advertises the SSE route so the existing UI uses one live revision subscription alongside finite JSON reads. The REST route supports explicit refresh. Responses include `X-Request-ID`, `X-Timeline-Revision` and `X-Timeline-Server: Python/2.9.7`. Settings displays the UI version and connected backend version separately.
+Startup advertises the SSE route so the existing UI uses one live revision subscription alongside finite JSON reads. The REST route supports explicit refresh. Responses include `X-Request-ID`, `X-Timeline-Revision` and `X-Timeline-Server: Python/2.9.8`. Settings displays the UI version and connected backend version separately.
 
 The modern UI's `matchProtocol=1` contract is the compatibility target. Full sessions are filtered before nested activities are scoped to the time window. Search annotates visible records; it does not silently discard nonmatching records. History queries return matching records. Original source styling and external IDs are preserved, while source occurrence keys distinguish repeated IDs. Dates are normalized to UTC, including extended years and BCE dates. Byte-for-byte key ordering, cursor tokens, revision hashes and diagnostic timings differ by backend.
 

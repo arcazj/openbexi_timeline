@@ -54,7 +54,7 @@ def api_configuration(root=None, state=None, host=None, port=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="OpenBEXI Timeline Python server 2.9.7")
+    parser = argparse.ArgumentParser(description="OpenBEXI Timeline Python server 2.9.8")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("-dataconf", "-data_conf", "--data-conf", nargs='+', help="HBDS namespace files or legacy configuration")
     selection.add_argument("--api-only", action="store_true", help="Serve public demos and private resource API without a collector workspace")

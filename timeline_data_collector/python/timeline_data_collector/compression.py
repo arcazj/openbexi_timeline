@@ -26,6 +26,7 @@ def logical_path(path):
 
 def matches_filter(path, filters, *, basename=False, case_sensitive=False):
     """A filter for *.log continues to select its normalized *.log.gz file."""
+    if not filters.get('include') and not filters.get('exclude'): return True
     names = {Path(path).as_posix(), logical_path(path).as_posix()}
     if basename: names.update(Path(name).name for name in tuple(names))
     def matches(patterns):
@@ -160,6 +161,8 @@ def prepare_sources(context, files, manifest, *, bounded=True):
     kind = context.source.get('source_plugin')
     if kind == 'filesources': kind = options.get('type', 'local')
     if kind not in ('local', 'json_file'): return files, manifest
+    if isinstance(files, list) and all(isinstance(path, Path) and path.suffix.lower() in COMPRESSED for path in files):
+        return sorted(set(files)), manifest
     started = time.monotonic()
     ready = dict(manifest)
     selected = set(map(Path, files))

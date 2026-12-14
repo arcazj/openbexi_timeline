@@ -1,6 +1,6 @@
 # Dependency and deployment security
 
-OpenBEXI Timeline 2.9.7 runs its server and public collectors in Python. The
+OpenBEXI Timeline 2.9.8 runs its server and public collectors in Python. The
 browser uses the npm lockfile; Python runtime versions are recorded in
 `requirements.lock`, public package metadata and
 `release/windows/collector-requirements.txt`. The Windows installer includes its

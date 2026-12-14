@@ -1,6 +1,6 @@
 /**
  * Copyright (c) 2026 Jean-Christophe Arcaz.
- *     OpenBEXI Timeline version 2.9.7
+ *     OpenBEXI Timeline version 2.9.8
  * The latest version is available at https://github.com/arcazj/openbexi_timeline.
  *
  * Distributed under the OpenBEXI Timeline Commercial and Exempt Use License
@@ -37,7 +37,7 @@ import {validateDemoModel, validateLegacyModel} from './openbexi_timeline_model_
 import {projectOverviewSessions, renderOverviewSessions, updateOverviewViewport} from './openbexi_timeline_overview.js';
 import {bandTimeToPixel, bandPixelToTime} from './openbexi_timeline_scale.js';
 import {syncOverviewPanel} from './openbexi_timeline_overview_panel.js';
-import {bandTicks, secondaryTicks} from './openbexi_timeline_ticks.js';
+import {prepareBandSurface, syncBandSurfaces, drawSecondaryTicks} from './openbexi_timeline_band_surface.js';
 import {dateAxisHeight, configureDateAxes} from './openbexi_timeline_paging.js';
 import {syncCurrentTime} from './openbexi_timeline_current_time.js';
 import {parseTimelineData, parseTimelineDate, formatTimelineDate, searchTimelineData,
@@ -74,12 +74,19 @@ class ResourceTracker {
         return resource;
     }
 
-    dispose() {
+    dispose(retain) {
         for (const resource of this.resources) {
+            if (resource === retain) continue;
             if (resource instanceof THREE.Object3D) {
                 if (resource.parent) {
                     resource.parent.remove(resource);
                 }
+            }
+            // SpriteText owns its canvas texture. Its text setter replaces the
+            // map as ticks scroll, so release the current one at teardown.
+            if (resource instanceof SpriteText) {
+                resource.material.map?.dispose();
+                resource.material.dispose();
             }
             if (resource.dispose && typeof resource.dispose === "function") {
                 try {
@@ -90,6 +97,7 @@ class ResourceTracker {
             }
         }
         this.resources.clear();
+        if (retain) this.resources.add(retain);
     }
 }
 
@@ -1275,6 +1283,7 @@ function OB_TIMELINE(options = {}) {
                 // response need not rebuild the scene, so repaint it directly.
                 that2.update_scene(ob_scene_index, that2.header, that2.params,
                     scene.bands, scene.model, scene.sessions, scene.ob_camera_type, null, false);
+                if (that2.ob_loader?.navigation?.enabled) that2.ob_loader.navigationChanged();
             };
             this.ob_view.onmousemove = function () {
                 that2.moving = false;
@@ -2727,21 +2736,24 @@ function OB_TIMELINE(options = {}) {
         return mesh;
     };
 
-    OB_TIMELINE.prototype.destroy_scene = function (ob_scene_index) {
+    OB_TIMELINE.prototype.destroy_scene = function (ob_scene_index, keepRenderer = false) {
         this.recordVisuals?.detach();
         this.ob_perspective?.detach();
         if (this.ob_scene === undefined || this.ob_scene[ob_scene_index] === undefined) return;
         this.ob_scene[ob_scene_index].cancelPan?.();
+        this.ob_scene[ob_scene_index].bandSurfaces = [];
         for (let i = 0; i < this.ob_scene[ob_scene_index].children.length; i++) {
             try {
                 this.ob_scene[ob_scene_index].remove(this.ob_scene[ob_scene_index].children[i]);
             } catch (e) {
             }
         }
-        this.resTracker[ob_scene_index].dispose();
-
-        if (this.ob_timeline_body !== undefined)
-            this.ob_timeline_body.innerHTML = "";
+        const renderer = this.ob_scene[ob_scene_index].ob_renderer;
+        this.resTracker[ob_scene_index].dispose(keepRenderer ? renderer : undefined);
+        if (!keepRenderer) {
+            renderer?.domElement?.remove();
+            delete this.ob_scene[ob_scene_index].ob_renderer;
+        }
 
         this.ob_scene[ob_scene_index].objects = [];
     };
@@ -2751,6 +2763,7 @@ function OB_TIMELINE(options = {}) {
         this.ob_render_index = ob_scene_index;
         updateOverviewViewport(this, ob_scene_index);
         syncOverviewPanel(this, ob_scene_index);
+        syncBandSurfaces(this, ob_scene_index);
         this.recordVisuals?.sync(ob_scene_index);
         this.ob_activity_focus?.sync(ob_scene_index);
         syncCurrentTime(this,ob_scene_index);
@@ -2802,29 +2815,38 @@ function OB_TIMELINE(options = {}) {
             this.ob_loader?.cancel();
             this.ob_results?.captureRanges();
             if (this.ob_results) this.ob_results.regroupRange = this.ob_results.ranges.values().next().value;
-            this.name = setting_and_filters.openbexi_timeline[0].name;
-            //this.title = setting_and_filters.openbexi_timeline[0].title;
-            this.user = String(setting_and_filters.openbexi_timeline[0].user || this.ob_user_name || 'guest').toLowerCase();
-            this.email = String(setting_and_filters.openbexi_timeline[0].email || '').toLowerCase();
-            this.ob_scene[ob_scene_index].top = setting_and_filters.openbexi_timeline[0].top;
-            this.ob_scene[ob_scene_index].left = setting_and_filters.openbexi_timeline[0].left;
-            this.ob_scene[ob_scene_index].width = setting_and_filters.openbexi_timeline[0].width;
-            this.ob_scene[ob_scene_index].height = setting_and_filters.openbexi_timeline[0].height;
-            this.ob_scene[ob_scene_index].ob_camera_type = setting_and_filters.openbexi_timeline[0].camera;
-            this.ob_scene[ob_scene_index].sources = setting_and_filters.openbexi_timeline[0].sources;
-            this.ob_scene[ob_scene_index].new_multiples = setting_and_filters.openbexi_timeline[0].multiples;
-            this.ob_scene[ob_scene_index].multiples = parseInt(this.ob_scene[ob_scene_index].new_multiples);
-            this.ob_filters = setting_and_filters.openbexi_timeline[0].filters || [];
-            this.ob_filter_access = setting_and_filters.openbexi_timeline[0].filterAccess;
-            this.backgroundColor = setting_and_filters.openbexi_timeline[0].backgroundColor;
-            const active = this.ob_filters.find(filter => filter.current === 'yes');
+            const settings = setting_and_filters.openbexi_timeline[0];
             const scene = this.ob_scene[ob_scene_index];
+            this.name = settings.name;
+            this.user = String(settings.user || this.ob_user_name || 'guest').toLowerCase();
+            this.email = String(settings.email || '').toLowerCase();
+            // The startup scene is already interactive when filters arrive.
+            // Only the viewport can resize its canvas, time scales and docked
+            // Overview together. A profile can omit sizes or echo an old window.
+            if (!this.ob_viewport) {
+                scene.top = settings.top ?? scene.top;
+                scene.left = settings.left ?? scene.left;
+                for (const dimension of ['width', 'height']) {
+                    const size = Number(settings[dimension]);
+                    if (Number.isFinite(size) && size > 0) scene[dimension] = size;
+                }
+            }
+            scene.ob_camera_type = this.ob_perspective?.mode || settings.camera || scene.ob_camera_type;
+            scene.sources = settings.sources;
+            const multiples = parseInt(settings.multiples, 10);
+            if (multiples > 0) {
+                scene.new_multiples = settings.multiples;
+                scene.multiples = multiples;
+            }
+            this.ob_filters = settings.filters || [];
+            this.ob_filter_access = settings.filterAccess;
+            const active = this.ob_filters.find(filter => filter.current === 'yes');
             scene.ob_filter_name = active?.name || '';
             scene.ob_filter_value = String(active?.filter_value || '').replaceAll("|", "_PIPE_")
                 .replaceAll("+", "_PLUS_").replaceAll("%", "_PERC_")
                 .replaceAll("(", "_PARL_").replaceAll(")", "_PARR_");
-            this.backgroundColor = active?.backgroundColor || this.backgroundColor;
-            this.ob_sortBy = active?.sortBy || setting_and_filters.openbexi_timeline[0].sortBy || 'NONE';
+            this.backgroundColor = active?.backgroundColor || settings.backgroundColor;
+            this.ob_sortBy = active?.sortBy || settings.sortBy || 'NONE';
             scene.bands[0].model[0].sortBy = this.ob_sortBy;
             const sorting = document.getElementById("ob_sort_by");
             if (sorting && !sorting.dataset.filterDraft) sorting.value = this.ob_sortBy;
@@ -2918,7 +2940,9 @@ function OB_TIMELINE(options = {}) {
                         ob_timeline.ob_scene.sync_time = pendingTime;
                         delete ob_timeline.ob_scene[ob_scene_index].ob_pan_time;
                     }
-                    ob_timeline.destroy_scene(ob_scene_index);
+                    // Keep the last painted canvas mounted until the new bands
+                    // and activities are ready for the next synchronous render.
+                    ob_timeline.destroy_scene(ob_scene_index, true);
                     ob_timeline.header = header;
                     ob_timeline.params = params;
                     ob_timeline.ob_scene[ob_scene_index].bands = bands;
@@ -3101,26 +3125,11 @@ function OB_TIMELINE(options = {}) {
 
     OB_TIMELINE.prototype.create_segments_and_dates = function (ob_scene_index) {
         const scene = this.ob_scene[ob_scene_index];
+        scene.bandSurfaces = [];
         for (const band of scene.bands) {
             const ob_band = scene.getObjectByName(band.name);
             if (band.timeScale) {
-                const from = this.pixelOffSetToBandDate(ob_scene_index, band, -band.width / 2).getTime();
-                const to = this.pixelOffSetToBandDate(ob_scene_index, band, band.width / 2).getTime();
-                const ticks = bandTicks(band, from, to, this.params[0].displayOffsetMinutes || 0);
-                let lastLabel = -Infinity;
-                for (const {time, format} of ticks) {
-                    const pixel = this.dateToBandPixelOffSet(ob_scene_index, band, time);
-                    if (Math.abs(pixel) > band.width / 2) continue;
-                    this.createSegment(ob_scene_index, band, pixel);
-                    if (band.showDateAxis === false) continue;
-                    const label = formatTimelineValue(time, this.staticTimeAxis, format || band.dateFormat,
-                        this.params[0].displayOffsetMinutes || 0);
-                    const halfLabel = this.getTextWidth(label, 'bold ' + Math.max(12, band.fontSizeInt) + 'px ' + band.fontFamily, 10) / 2;
-                    if (pixel - halfLabel >= lastLabel + 8) {
-                        this.createDateText(ob_scene_index, ob_band, band, pixel, format);
-                        lastLabel = pixel + Math.max(halfLabel, (band.tickLabelSpacing || 45) / 2);
-                    }
-                }
+                scene.bandSurfaces.push(prepareBandSurface(this, ob_scene_index, band, ob_band));
                 continue;
             }
             let incrementPixelOffSet = this.dateToPixelOffSet(ob_scene_index, band.minDate, band.gregorianUnitLengths, band.intervalPixels);
@@ -3189,6 +3198,7 @@ function OB_TIMELINE(options = {}) {
             const secondary = band.secondaryScale?.step ? band.secondaryScale : null;
             if (band.showDateAxis === false && !header && !secondary) continue;
             const parent = scene.getObjectByName(band.name);
+            const surface = scene.bandSurfaces?.find(item => item.mesh === parent);
             const group = new THREE.Group();
             group.name = band.name + '_scale_headers';
             if(usesRecordStage(this,index))group.position.z=renderingFor(this).recordVisuals.height*renderingFor(this).recordVisuals.stageScale;
@@ -3196,7 +3206,10 @@ function OB_TIMELINE(options = {}) {
             const text = (label, x, y, color, tag) => {
                 this.add_text_sprite(index, group, label, x, y, 22, false, 11,
                     'normal', 'normal', color, band.fontFamily);
-                group.children.at(-1).userData[tag] = true;
+                const sprite = group.children.at(-1);
+                sprite.userData[tag] = true;
+                if (tag !== 'secondaryScaleLabel') surface?.fixed.push({object: sprite, x});
+                return sprite;
             };
             const strip = (height, top, color, tag) => {
                 const mesh = this.track[index](new THREE.Mesh(this.track[index](new THREE.PlaneGeometry(band.width, height)),
@@ -3205,6 +3218,7 @@ function OB_TIMELINE(options = {}) {
                 mesh.userData[tag] = true;
                 mesh.raycast = () => {};
                 group.add(mesh);
+                surface?.fixed.push({object: mesh, x: 0});
             };
             const sharedAxisHeight = band.dateAxisMode === 'shared' ? dateAxisHeight(band) : 0;
             let top = band.height / 2 - (band.groupBy ? renderingFor(this).axis.groupHeaderHeight : 0) - sharedAxisHeight;
@@ -3222,10 +3236,10 @@ function OB_TIMELINE(options = {}) {
                 strip(height, top, secondary.color || renderingFor(this).axis.secondaryColor, 'secondaryScaleStrip');
                 const from = this.pixelOffSetToBandDate(index, band, -band.width / 2).getTime();
                 const to = this.pixelOffSetToBandDate(index, band, band.width / 2).getTime();
-                for (const tick of secondaryTicks(secondary, from, to)) {
-                    const x = this.dateToBandPixelOffSet(index, band, tick.time);
-                    text(tick.label, x, top - height / 2, secondary.textColor || renderingFor(this).axis.secondaryText, 'secondaryScaleLabel');
-                }
+                const row = surface || {band}, y = top - height / 2;
+                row.secondary = {labels: [], create: (label, x) =>
+                    text(label, x, y, secondary.textColor || renderingFor(this).axis.secondaryText, 'secondaryScaleLabel')};
+                drawSecondaryTicks(this, index, row, from, to);
                 top -= height;
             }
             const axisHeight = dateAxisHeight(band);
@@ -3248,15 +3262,31 @@ function OB_TIMELINE(options = {}) {
         this.add_segment(ob_scene_index, band.name, incrementPixelOffSet + 0.15, heightMaxHalf, 5, band.heightMax, band.color, false);
     };
 
-    OB_TIMELINE.prototype.createDateText = function (ob_scene_index, ob_band, band, incrementPixelOffSet, format = band.dateFormat) {
+    OB_TIMELINE.prototype.createDateText = function (ob_scene_index, ob_band, band, incrementPixelOffSet, format = band.dateFormat, slot = {}) {
         const text = band.timeScale ? formatTimelineValue(this.pixelOffSetToBandDate(ob_scene_index, band, incrementPixelOffSet),
             this.staticTimeAxis, format, this.params[0].displayOffsetMinutes || 0) :
             this.pixelOffSetToDateText(ob_scene_index, incrementPixelOffSet, band.gregorianUnitLengths, band.intervalPixels, band.intervalUnit, band.dateFormat);
         const textX = incrementPixelOffSet - (band.fontSizeInt / 2) + 6;
+        if (slot.label) {
+            const label = slot.label;
+            label.position.x = label.pos_x = textX;
+            if (label.text !== text) {
+                label.text = text;
+                if (usesRecordStage(this, ob_scene_index)) label.scale.multiplyScalar(1.6);
+            }
+            if (slot.secondary) {
+                const time = this.pixelOffSetToBandDate(ob_scene_index, band, incrementPixelOffSet);
+                const secondary = formatTimelineDate(time, band.secondaryScale.format, 0, band.secondaryScale.origin);
+                slot.secondary.position.x = slot.secondary.pos_x = textX;
+                if (slot.secondary.text !== secondary) slot.secondary.text = secondary;
+            }
+            return;
+        }
         const textY = this.calculateTextYPosition(band);
         this.add_text_sprite(ob_scene_index, ob_band, text, textX, textY, 24, false, Math.max(renderingFor(this).axis.minimumFontSize, band.fontSizeInt),
             band.fontStyle, 'bold', renderingFor(this).axis.textColor, band.fontFamily);
         const label = ob_band.children.at(-1);
+        slot.label = label;
         label.backgroundColor = renderingFor(this).axis.background;
         label.fontSize = 48;
         label.userData.dateLabel = true;
@@ -3273,6 +3303,7 @@ function OB_TIMELINE(options = {}) {
             const secondary = formatTimelineDate(time, band.secondaryScale.format, 0, band.secondaryScale.origin);
             this.add_text_sprite(ob_scene_index, ob_band, secondary, textX, band.height / 2 - band.fontSizeInt, 5,
                 false, band.fontSizeInt, band.fontStyle, band.fontWeight, band.dateColor, band.fontFamily);
+            slot.secondary = ob_band.children.at(-1);
         }
     };
 
@@ -3383,7 +3414,7 @@ function OB_TIMELINE(options = {}) {
         return ob_first_free_track;
     };
 
-    OB_TIMELINE.prototype.getTextWidth = function (text, font, margin) {
+    OB_TIMELINE.prototype.getTextWidth = function (text, font, margin, cache = true) {
         const cacheKey = `${text}-${font}`;
         this.measureCache = this.measureCache || {};
 
@@ -3400,7 +3431,7 @@ function OB_TIMELINE(options = {}) {
             const width = metrics.actualBoundingBoxRight - metrics.actualBoundingBoxLeft;
 
             // Cache this measurement for future use
-            this.measureCache[cacheKey] = width;
+            if (cache) this.measureCache[cacheKey] = width;
 
             return width + margin;
         } catch (e) {
@@ -4869,18 +4900,22 @@ function OB_TIMELINE(options = {}) {
         this.track[ob_scene_index]({dispose: unsubscribe});
         if (this.ob_scene[ob_scene_index].ob_renderer === undefined) {
             this.ob_scene[ob_scene_index].ob_renderer = this.track[ob_scene_index](new THREE.WebGLRenderer({antialias: true}));
-            this.ob_scene[ob_scene_index].ob_renderer.setClearColor(0xffffff, 1);
             this.ob_scene[ob_scene_index].ob_renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
             this.ob_scene[ob_scene_index].ob_renderer.shadowMap.enabled = true;
         }
 
         const rendererElement = this.ob_scene[ob_scene_index].ob_renderer.domElement;
+        scene.ob_renderer.setClearColor?.(background.color, 1);
+        this.ob_timeline_body.style.backgroundColor = theme.sceneBackground;
         rendererElement.style.width = this.ob_scene[ob_scene_index].width + "px";
         rendererElement.style.height = this.ob_scene[ob_scene_index].ob_height + "px";
-        this.ob_timeline_body.appendChild(rendererElement);
-
-        this.ob_scene[ob_scene_index].ob_renderer.setSize(this.ob_scene[ob_scene_index].width, this.ob_scene[ob_scene_index].ob_height);
-        // Restore the split viewport after a scene rebuild has attached the canvas again.
+        if (rendererElement.parentNode !== this.ob_timeline_body) this.ob_timeline_body.appendChild(rendererElement);
+        // Writing canvas dimensions clears its pixels, even at the same size.
+        const ratio = scene.ob_renderer.getPixelRatio?.() ?? 1;
+        if (rendererElement.width !== Math.floor(scene.width * ratio) ||
+            rendererElement.height !== Math.floor(scene.ob_height * ratio))
+            scene.ob_renderer.setSize(scene.width, scene.ob_height);
+        // Restore the split viewport after a scene rebuild.
         this.ob_views.applyLayout();
         applyRenderingTheme(this);
     };

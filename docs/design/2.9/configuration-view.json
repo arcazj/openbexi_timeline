@@ -109,7 +109,7 @@
   "pluginManifests": [
     {
       "id": "earthquake",
-      "version": "2.9.7",
+      "version": "2.9.8",
       "api_version": "1",
       "runtime": "python",
       "capabilities": [
@@ -143,7 +143,7 @@
     },
     {
       "id": "volcano",
-      "version": "2.9.7",
+      "version": "2.9.8",
       "api_version": "1",
       "runtime": "python",
       "capabilities": [
@@ -177,7 +177,7 @@
     },
     {
       "id": "default",
-      "version": "2.9.7",
+      "version": "2.9.8",
       "api_version": "1",
       "runtime": "python",
       "capabilities": [

@@ -2,12 +2,50 @@ import * as THREE from 'three';
 import {createRowPacker} from './openbexi_timeline_adaptive.js';
 import {renderingFor} from './openbexi_timeline_rendering.js';
 import {recordKey} from './openbexi_timeline_paging.js';
+import {field} from './openbexi_timeline_data_parser.js';
 
 const isOverview = band => band.name.includes('overview_');
 const timePerPixel = band => band.gregorianUnitLengths / band.intervalPixels;
 
-function compactVisualSource(timeline, sceneIndex, source) {
-    const records=timeline.ob_results.projection.densityRecords.filter(record=>!record.zone && timeline.ob_results.belongs(record,source));
+function extendGroups(sources, extra) {
+    // The main layout only knows groups in its detail window. Resolve the
+    // same inherited fields on overview records without creating main rows.
+    const result=[...sources];
+    const groups=new Map();
+    for (const source of sources) {
+        if (!source.groupBy) continue;
+        const template=source.sourceBand || source.name;
+        if (!groups.has(template)) groups.set(template,new Set());
+        groups.get(template).add(source.groupValue);
+    }
+    for (const [template,values] of groups) {
+        const source=sources.find(item=>(item.sourceBand || item.name)===template);
+        const by=source.groupBy, groupValues=new Map(source.groupValues);
+        const outside=Symbol();
+        let additional=false;
+        for (const record of extra) {
+            let value;
+            for (const item of [record,...record.overviewParents]) {
+                value=field(item,by,field(item.data,by));
+                if (value!==undefined) break;
+            }
+            value=String(value ?? 'Other');
+            if (!values.has(value)) {value=outside;additional=true;}
+            groupValues.set(recordKey(record),value);
+        }
+        for (const [i,item] of sources.entries()) {
+            if ((item.sourceBand || item.name)===template) result[i]={...item,groupValues};
+        }
+        // One compact context row covers categories absent from the main
+        // window, even for high-cardinality groups such as title.
+        if (additional) result.push({...source,name:template+'_context',groupValues,groupValue:outside,
+            sessions:[],zones:[],height:source.trackIncrement});
+    }
+    return result;
+}
+
+function compactVisualSource(timeline, sceneIndex, source, density) {
+    const records=density.filter(record=>!record.zone && timeline.ob_results.belongs(record,source));
     const positions=records.map(record=>({record,
         start:timeline.dateToBandPixelOffSet(sceneIndex,source,record.start),
         end:record.end===undefined?NaN:timeline.dateToBandPixelOffSet(sceneIndex,source,record.end)}));
@@ -58,8 +96,13 @@ export function projectOverviewSessions(timeline, sceneIndex) {
     const scene = timeline.ob_scene[sceneIndex];
     let sources = (timeline.ob_viewport?.fullBands || scene.bands).filter(band => !isOverview(band));
     const visuals=renderingFor(timeline).recordVisuals;
+    const density=timeline.ob_results?.projection?.densityRecords;
+    const extra=density && scene.bands.some(isOverview) && timeline.ob_loader?.background?.length ?
+        timeline.ob_loader.overviewRecords() : [];
+    const extended=extra.length ? density.concat(extra) : density;
+    if (extra.length) sources=extendGroups(sources,extra);
     if(visuals?.enabled && visuals.clusterPixels>0 && timeline.ob_results?.supported && timeline.ob_results.projection?.densityRecords)
-        sources=sources.map(source=>compactVisualSource(timeline,sceneIndex,source));
+        sources=sources.map(source=>compactVisualSource(timeline,sceneIndex,source,extended));
     scene.overviewViewports = [];
     for (const overview of scene.bands.filter(isOverview)) {
         const projectedSources = overview.sourceBands ? sources.filter(source =>
@@ -87,7 +130,7 @@ export function projectOverviewSessions(timeline, sceneIndex) {
             let sourceSessions = source.sessions || [];
             if (timeline.ob_results?.supported && !source.overviewCompact) {
                 const laidOut = new Map(sourceSessions.flatMap(session => session.activities.map(activity => [activity.matchKey, activity])));
-                const records = timeline.ob_results.projection.densityRecords.filter(record => timeline.ob_results.belongs(record, source));
+                const records = extended.filter(record => timeline.ob_results.belongs(record, source));
                 sourceSessions = records.map((record, recordIndex) => {
                     const start = timeline.dateToBandPixelOffSet(sceneIndex, source, record.start);
                     const end = record.end === undefined ? NaN : timeline.dateToBandPixelOffSet(sceneIndex, source, record.end);
@@ -178,7 +221,10 @@ export function renderOverviewSessions(timeline, sceneIndex, regex = null) {
                     end - start, zone.overviewHeight, 0.01, zone.render?.opacity ?? 0.25);
             }
         }
-        for (const session of band.sessions) {
+        // Connected paged timelines draw this band in the docked SVG. Keep
+        // its scale and viewport meshes, without a hidden GPU mesh per record.
+        const docked=timeline.ob_viewport && timeline.ob_loader?.navigation?.enabled;
+        for (const session of docked ? [] : band.sessions) {
             const activities = session.activities.filter(activity => regex === null || activity.id !== undefined ||
                 activity.data.title.match(regex));
             if (!activities.length) continue;

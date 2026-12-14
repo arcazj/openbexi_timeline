@@ -61,7 +61,7 @@ class LegacyListenerStartup(unittest.TestCase):
                                 try:
                                     response = client.get(base + '/api/v1/health')
                                     self.assertEqual(200, response.status_code, response.text)
-                                    self.assertEqual('2.9.7', response.json()['applicationVersion'])
+                                    self.assertEqual('2.9.8', response.json()['applicationVersion'])
                                     break
                                 except httpx.HTTPError:
                                     if process.poll() is not None or time.monotonic() >= deadline:

@@ -5,21 +5,33 @@ The timeline builds its frame before requesting records. Models with a local
 contacting the Python data service. Serve those files over HTTP as usual; browser
 restrictions still apply to `file:` URLs.
 
-For connected timelines, the client requests the visible interval first. After
-useful current records arrive (or four empty pages), both neighboring intervals
-get an early batch. Further pages alternate among current, past and future work.
-The default buffer extends one visible span beyond each edge. Aligned windows
-reuse overlapping pages and cursors during dragging; the direction of movement
-gets priority when new buffer coverage is needed. Completed adjacent windows can
-jointly cover a new visible range. Background
-loading leaves navigation, grouping, and the current records available. Loading
-status appears in the toolbar. Its Stop control or Escape cancels the current
-load; Retry reconnects while retaining the view. Changing the
-query cancels superseded work and rejects late responses. Navigation cancels only
-scans outside the retained buffer and schedules replenishment every 16–80 ms while
-moving. Cached records enter the view before release without rebuilding the scene.
-Measured request latency and movement speed guide replenishment and direction
-priority. If data density fills the cache budget, neighboring scans pause with a
+Connected timelines request the visible interval first. The Python server
+advertises `timelineMatch.navigationVersion = 1`. The browser then prepares
+three visible widths in each direction and issues up to three parallel reads.
+On each animation frame that moves the timeline, including after release, it
+estimates how far the view may move while waiting for network transfer, JSON
+decoding and rendering. Speed and acceleration can extend the leading buffer to
+eight widths. Reversing direction cancels obsolete scans. Aligned windows reuse
+overlapping pages and cursors, and a prefetched interval can become visible
+without restarting the request. During a gesture the browser moves the prepared
+rows and viewport indicator. A fast Overview drag can move the main timeline
+past its prepared range in a single frame. Before drawing that frame, the
+browser shifts the colored bands and updates their grid lines and dates using
+the current time scale. This works while records are still loading. The canvas
+stays in place when the browser rebuilds the scene with the new records.
+
+The Python index tracks the earliest start and latest end of each file version.
+When indexing is complete and there are no warnings, `indexedRange` contains the
+outer times in epoch milliseconds, or an empty array for an empty archive.
+The client can skip requests strictly outside those bounds. Live updates and
+Refresh invalidate this information. A server worker caches up to 16 MiB of
+complete single-page responses, keyed by index revision, user, query, filters,
+namespaces, time interval and projection. Multi-page continuations remain pinned.
+
+Loading status follows visible coverage. Background reads leave the current
+records, grouping and navigation available. Stop or Escape cancels the load.
+Retry reconnects while retaining the view. A query change cancels superseded
+work and rejects late responses. If data density fills the cache budget, neighboring scans pause with a
 partial-coverage warning; visible work can evict distant buffers first. Moving
 into a paused interval resumes it as visible work. A visible interval that exceeds
 the budget retains accepted records and shows **Status: Data limit reached** in
@@ -49,9 +61,39 @@ earlier configured files in the background. Changing the query, filter or
 **Sort by** cancels superseded search work and rejects late results. Changing
 presentation options preserves a pending search. Connected zoom can extend
 beyond the loaded cache and requests the wider visible interval.
-Overview has its own linear zoom span; its context follows the main interval to
-keep the visible-window indicator centered. Zooming Overview does not change the
-main range or analysis scope. See [request and diagnostic examples](connected-diagnostics.md).
+Overview follows the main interval with an independent linear scale. Connected
+views initially show at least twelve visible widths unless the model defines
+explicit context dates. Manual zoom takes precedence. Beyond the detailed
+windows, `overview=1` requests compact records with timestamps, identities,
+grouping, colors and search flags. The server applies filters and evaluates
+search on complete records before dropping descriptions and attachments.
+The browser combines overlapping identities and groups dense marks by pixel.
+Extra overview records stay outside the main counts, table and search results.
+Closing Overview stops its additional reads.
+
+### Tuning connected navigation
+
+For a JavaScript integration, set `timeline.prefetch` before initialization.
+The defaults below take effect when the provider advertises support.
+
+```js
+timeline.prefetch = {
+    buffer: 3,
+    maximum: 8,
+    concurrency: 3,
+    context: 12,
+    bytes: 24 * 1024 * 1024
+}
+```
+
+`buffer` and `maximum` are measured in main viewport widths. `context` is the
+minimum total width of the default overview. `bytes` limits the estimated size
+of recently retired windows, with a separate cap of 128 entries. Retired
+windows are reusable for 30 seconds. Set `timeline.prefetch = false` for one
+neighbor per side and serial reads. Older progressive providers keep that
+behavior by default. Set `enabled: true` in the options to opt them into wider
+reads using ordinary records. Compact responses require server support.
+See [request and diagnostic examples](connected-diagnostics.md).
 
 Grouped layout checks each activity's group and time range before copying its
 display metadata. Only eligible activities are copied when flattening nested
@@ -188,9 +230,9 @@ still require visiting the archive. An empty early page is not proof of no data.
   90 seconds, with periodic cleanup. Completed cursors are evicted before active
   ones, then the least recently used cursor is selected. Pages are serialized through the cursor
   registry. Deployment concurrency tuning is separate from this default.
-- The client retains at most four aligned windows (three visible spans can cross
-  four fixed boundaries), 15,000 top-level records, 50,000 total
-  records including activities, and 8 Mi JSON payload characters. File-provider
+- The main view normally covers seven or eight aligned windows. The main view
+  and the extra lookahead and overview data each have a limit of 15,000 top-level
+  records, 50,000 total records including activities, and 8 Mi JSON payload characters. File-provider
   responses that report nonnegative integer `recordsExamined` and `charactersRead`
   counters allow up to 512 pages per interval, including neighboring intervals.
   This finite guard lets cold archive scans finish beyond the short fallback

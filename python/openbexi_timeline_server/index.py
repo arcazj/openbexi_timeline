@@ -22,6 +22,10 @@ from .publication import inventories, part_payloads
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS files(key TEXT PRIMARY KEY,source INTEGER,path TEXT,version TEXT,stamp TEXT,sha TEXT,verified REAL,warning TEXT);
+CREATE TABLE IF NOT EXISTS file_bounds(file_key TEXT PRIMARY KEY,version TEXT,records INTEGER,first_start INTEGER,last_end INTEGER);
+CREATE TRIGGER IF NOT EXISTS delete_file_bounds AFTER DELETE ON files BEGIN
+  DELETE FROM file_bounds WHERE file_key=old.key;
+END;
 CREATE TABLE IF NOT EXISTS records(id INTEGER PRIMARY KEY AUTOINCREMENT,file_key TEXT,version TEXT,start INTEGER,end INTEGER,payload TEXT,created REAL);
 CREATE INDEX IF NOT EXISTS records_time ON records(start,end);
 CREATE INDEX IF NOT EXISTS records_history ON records(start DESC,id DESC);
@@ -384,10 +388,19 @@ class TimelineIndex:
                 for missing in (set(known) - keys if not warnings else set()):
                     db.execute("DELETE FROM files WHERE key=?", (missing,))
                     changed = True
-                total = db.execute("SELECT count(*) FROM records r JOIN files f ON r.file_key=f.key AND r.version=f.version").fetchone()[0]
+                # Upgrade existing indexes once. Subsequent polls only visit
+                # one row per file, even when a collector has millions of rows.
+                for key, version in db.execute("""SELECT f.key,f.version FROM files f LEFT JOIN file_bounds b
+                        ON b.file_key=f.key AND b.version=f.version WHERE b.file_key IS NULL""").fetchall():
+                    db.execute("""INSERT OR REPLACE INTO file_bounds
+                        SELECT ?,?,count(*),min(start),max(end) FROM records INDEXED BY records_file_window
+                        WHERE file_key=? AND version=?""", (key, version, key, version))
+                total, first, last = db.execute("""SELECT coalesce(sum(b.records),0),min(b.first_start),max(b.last_end)
+                    FROM files f JOIN file_bounds b ON b.file_key=f.key AND b.version=f.version""").fetchone()
                 revision = digest([self.config.signature, [list(row) for row in db.execute("SELECT key,version,warning FROM files ORDER BY key")], warnings])
                 warning_count = len(warnings) + db.execute("SELECT coalesce(sum(json_array_length(warning)),0) FROM files").fetchone()[0]
-                self.put(db, "status", {"indexing": False, "revision": revision, "warnings": warnings[:100], "warningCount": warning_count, "files": len(files), "records": total, "checkedAt": time.time()})
+                self.put(db, "status", {"indexing": False, "revision": revision, "warnings": warnings[:100], "warningCount": warning_count,
+                        "files": len(files), "records": total, "indexedRange": [first,last] if total else [], "checkedAt": time.time()})
                 self.put(db, "lease", {"owner": self.owner, "until": 0})
             self.cleanup()
             from .filter_catalog import FilterCatalog
@@ -412,6 +425,7 @@ class TimelineIndex:
     def ingest(self, key, source, path, stamp, previous):
         version, pending, warnings = uuid.uuid4().hex, [], []
         sha, count = "", 0
+        indexed, first, last = 0, None, None
         created = time.time()
         def invalid():
             if not any(w["code"] == "invalid_record" for w in warnings):
@@ -477,7 +491,12 @@ class TimelineIndex:
                     if record is None:
                         continue
                     record["sourceRecordKey"] = identity + str(ordinal + 1)
-                    pending.append((key, version, instant(record["start"]), instant(record["start"] if record.get("end") is None else record["end"]), compact(record), created))
+                    start = instant(record["start"])
+                    end = start if record.get("end") is None else instant(record["end"])
+                    pending.append((key, version, start, end, compact(record), created))
+                    indexed += 1
+                    first = start if first is None else min(first, start)
+                    last = end if last is None else max(last, end)
                     if len(pending) >= 512:
                         write_pending()
                 sha = publication_sha if committed else reader.sha.hexdigest()
@@ -509,6 +528,7 @@ class TimelineIndex:
             db.executemany("INSERT INTO records(file_key,version,start,end,payload,created) VALUES(?,?,?,?,?,?)", pending)
             db.execute("INSERT INTO files VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET source=excluded.source,path=excluded.path,version=excluded.version,stamp=excluded.stamp,sha=excluded.sha,verified=excluded.verified,warning=excluded.warning",
                        (key, source.index, str(path), version, stamp, sha, time.time(), compact(warnings)))
+            db.execute("INSERT OR REPLACE INTO file_bounds VALUES(?,?,?,?,?)", (key, version, indexed, first, last))
         return True
 
     def expire_cursors(self, db):

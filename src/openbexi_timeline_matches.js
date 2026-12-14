@@ -130,8 +130,10 @@ export function projectMatchSnapshot(snapshot, mode = 'highlight') {
     const densityRecords = [];
     for (const entry of snapshot.entries) {
         if (only && !entry.qualifies) continue;
-        const record = structuredClone(entry.record);
-        delete record.activities;
+        // Children have their own entries and are linked below. Cloning
+        // their entire subtrees here repeats work at every ancestor.
+        const {activities, ...fields} = entry.record;
+        const record = structuredClone(fields);
         Object.assign(record, {matchKey: entry.key, searchMatch: entry.directMatch,
             structuralContext: only && !entry.directMatch, recordKind: entry.kind});
         if (entry.kind === 'session') record.activities = [];

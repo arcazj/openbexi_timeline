@@ -58,7 +58,10 @@ class Context:
     notices: dict = field(default_factory=dict)
     trace: Any = None
     work_progress: Any = None
-    history_revisions: dict | None = None
+    history_revisions: Any = None
+    # Optional verified single-owner index. Callers can select just their UTC
+    # date range while retaining membership information for all published IDs.
+    published_hours: Any = None
 
     def progress(self, message, *arguments):
         """Internal progress is DEBUG; completed work has a separate INFO summary."""

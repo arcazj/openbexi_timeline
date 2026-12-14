@@ -13,7 +13,7 @@ import uuid
 from urllib.parse import quote
 from .io import atomic_write, day_path, identity, model_root, normalize, read_json, write_json, utc_now, timestamp, remove_file
 from .locking import SourceLock
-from .publication import read_publication, encode_publication
+from .publication import PublicationFileCache, read_publication, encode_publication, map_history, unpack_scope
 from .metadata import MetadataNormalizer, descriptor_record, merge_descriptor
 from .contracts import SourceConflictError
 
@@ -100,10 +100,15 @@ class Publisher:
             return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
         except FileNotFoundError: return None
 
-    def checkpoint_snapshot(self, source_key):
+    def checkpoint_snapshot(self, source_key, *, packed=False):
         with self.locked():
-            state = read_json(self.state_path, {'sources': {}})
-            return state['sources'].get(source_key, {}).get('checkpoint', {}), self.stamp()
+            stamp = self.stamp()
+            if self.recovery and self.recovery.catalog and self.recovery.stamp == stamp:
+                state = self.recovery.catalog.index
+            else:
+                state = read_json(self.state_path, {'sources': {}})
+            checkpoint = state['sources'].get(source_key, {}).get('checkpoint', {})
+            return (checkpoint if packed else deepcopy(map_history(checkpoint, unpack_scope))), stamp
 
     def _baseline(self):
         """Retain materialized data during first adoption; never delete legacy files."""
@@ -147,7 +152,16 @@ class Publisher:
     def publish(self, source_key, source_id, plugin, batch, *, run_id=None, checkpoint_scope=None, preserve_missing=False, adopt_sources=()):
         records = [self.normalizer.record(record, self.namespace) for record in normalize(batch.records, self.namespace, source_key)]
         with self.locked():
-            previous = read_publication(self.state_path)
+            window = None
+            if (self.recovery and self.recovery.catalog and self.recovery.stamp == self.stamp()
+                    and not adopt_sources and (not batch.snapshot or preserve_missing)):
+                window = self.recovery.catalog.select(self, source_key, records, batch.deleted_ids, self.recovery.verified)
+            if window:
+                verified = self.recovery.verified.copy()
+                previous = window.read(self.state_dir)
+            else:
+                verified = {} if self.recovery else None
+                previous = read_publication(self.state_path, verified=verified, packed=True)
             if previous is None: previous = self._baseline()
             else: previous = self.expand_state(previous)
             # Published records are immutable during this transaction. Copy the
@@ -277,8 +291,9 @@ class Publisher:
             compact['sources'] = {key: dict({k:v for k,v in value.items() if k != 'records'}, record_ids=sorted(value['records']))
                                   for key,value in candidate['sources'].items()}
             compact['retained_ids'] = sorted(compact.pop('retained', {}))
-            snapshot, parts = encode_publication(compact, self.MAX_SNAPSHOT_BYTES,
-                                                  previous=previous, changed_ids=changed | removed)
+            committed = {}
+            snapshot, parts = encode_publication(compact, self.MAX_SNAPSHOT_BYTES, previous=previous,
+                                                  changed_ids=changed | removed, window=window, committed=committed)
             # Validate and stage all bytes before touching any visible output.
             prepared = {path: None if value is None else json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
                         for path, value in outputs.items()}
@@ -287,6 +302,7 @@ class Publisher:
             for name, raw in parts.items():
                 path = self._owned_path('.timeline-collector/' + name)
                 if path.exists():
+                    if verified is not None: verified[path] = PublicationFileCache.stamp(path)
                     if path.read_bytes() != raw: raise ValueError('Publication part integrity check failed')
                 else: prepared[path] = raw
             journal = {'generation': generation, 'files': []}
@@ -305,6 +321,8 @@ class Publisher:
                 for path, raw in prepared.items():
                     if raw is None: remove_file(path)
                     else: atomic_write(path, raw)
+                    if verified is not None and path.parent == self.state_dir / 'parts':
+                        verified[path] = PublicationFileCache.stamp(path)
                 # Publication state and checkpoint move together, after every output file.
                 atomic_write(self.state_path, snapshot)
                 self.pending.unlink()
@@ -312,9 +330,9 @@ class Publisher:
                 self._recover()
                 raise
             if self.recovery:
-                self.recovery.remember(self, json.loads(snapshot) if parts or compact.get('version') == 2 else compact, ordered_records)
+                self.recovery.remember(self, committed, ordered_records, verified=verified, window=window)
             return {'generation_id': generation, 'records_written': len(records),
                     'metadata_warnings': dict(self.normalizer.issues),
                     '_checkpoint_stamp': self.stamp(),
                     'records_created': len(changed - old_records.keys()), 'records_updated': len(changed & old_records.keys()),
-                    'namespace_records': len(merged), 'reports': sorted(reports)}
+                    'namespace_records': committed['record_count'], 'reports': committed['reports']}

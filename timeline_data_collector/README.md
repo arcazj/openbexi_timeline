@@ -468,6 +468,19 @@ Each reader decodes its own records, so callers cannot mutate another reader's
 cached data. Ownership maps are copied separately from historical record payloads,
 and updating one checkpoint scope does not copy every historical scope. Parsed
 timestamps also use a bounded cache. Atomic checkpoint and rollback rules are unchanged.
+
+For a partitioned namespace with one owner and no nested activities, the
+collector builds an in-memory map of IDs to UTC hours while verifying parts.
+An update reads the affected hours, including the old hour of a moved event.
+Checkpoint-only commits reuse the verified parts. A changed file stamp,
+metadata migration or missing lookup hints triggers full validation.
+
+Version 2 indexes store large historical file maps (at least 1,024 entries)
+as base64-encoded zlib data in `_collector_files_zlib` when this saves space.
+The reader accepts older indexes and expands the selected scope for the
+converter. Use `read_index` or `read_publication` to inspect decoded checkpoints.
+Older collectors may replay compressed history scopes if you downgrade.
+
 Parts follow UTC start hours and split at an 8 MiB target; each index or part
 must fit the backends' 64 MiB file budget. A namespace's total event history can
 therefore grow past that limit. Ownership and checkpoints live in the index,

@@ -13,12 +13,13 @@ from .contracts import Cancelled, Context
 from .io import model_root
 from .locking import SourceLock
 from .publisher import Publisher
+from .publication import unpack_scope
 from .metadata import MetadataNormalizer
 from .tracing import StartupTrace, safe_text
 from .registry import Registry
 from .state import State
 from .progress import WorkProgress
-from .settling import source_date_revisions
+from .settling import HistoryRevisions
 from .target_recovery import TargetRecovery
 
 
@@ -178,22 +179,23 @@ class Runner:
                     LOG.warning('%s: publication data was deleted; preserved surviving records and reset affected source checkpoints for automatic replay', group['namespace'])
             with trace.step('restoring source checkpoint'):
                 scope = request.get('checkpoint_scope')
-                cache_key = (key, scope) if scope else key
+                # Only one date can match the next backfill turn. Do not hold
+                # years of inflated file maps after advancing to the next day.
+                cache_key = (key, 'history' if scope and scope.startswith('history:') else scope)
                 cached = self.checkpoints.get(cache_key)
-                reused = cached is not None and cached[1] == publisher.stamp()
+                reused = cached is not None and cached[2] == scope and cached[1] == publisher.stamp()
                 if reused: checkpoint = deepcopy(cached[0])
                 else:
-                    checkpoint, stamp = publisher.checkpoint_snapshot(key)
+                    checkpoint, stamp = publisher.checkpoint_snapshot(key, packed=True) if scope else publisher.checkpoint_snapshot(key)
                     if scope == 'current':
-                        self.history_revisions[key] = {}
-                        for name, saved in checkpoint.get('_collector_scopes', {}).items():
-                            if name.startswith('history:'):
-                                day = name.removeprefix('history:')
-                                revision = source_date_revisions(source, saved.get('files', {})).get(day)
-                                if revision: self.history_revisions[key][day] = revision['revision']
-                    if scope: checkpoint = checkpoint.get('_collector_scopes', {}).get(scope, {})
-                    else: checkpoint = {name: value for name, value in checkpoint.items() if name != '_collector_scopes'}
-                    self.checkpoints[cache_key] = deepcopy(checkpoint), stamp
+                        self.history_revisions[key] = HistoryRevisions(source, checkpoint.get('_collector_scopes', {}))
+                    if scope:
+                        checkpoint = checkpoint.get('_collector_scopes', {}).get(scope, {})
+                        if scope.startswith('history:'): checkpoint = unpack_scope(checkpoint)
+                    else:
+                        checkpoint = {name: value for name, value in checkpoint.items() if name != '_collector_scopes'}
+                    self.checkpoints[cache_key] = checkpoint, stamp, scope
+                    checkpoint = deepcopy(checkpoint)
                 trace.note('checkpoint ready', present=bool(checkpoint), cached=reused,
                            entries=len(checkpoint), normalizer_revision=publisher.normalizer.revision)
             workdir = configuration.state_root / 'plugins' / key[:24]
@@ -206,6 +208,8 @@ class Runner:
             context = Context(configuration.workspace, group['namespace'], source, key, workdir, checkpoint,
                               request['date'], request['end_date'], request['offline'], request['force'], request['mode'], cancel)
             context.trace = trace
+            if recovery.catalog and recovery.catalog.owner == key and recovery.stamp == publisher.stamp():
+                context.published_hours = recovery.catalog
             progress = context.work_progress = WorkProgress(context, trace, result, started)
             progress.start()
             trace.note('plugin working directory resolved', path=workdir)
@@ -272,7 +276,8 @@ class Runner:
                 self._reconcile_snapshot_failures(key, group, source)
                 if not recovery.pending: context.notice('target recovery', None)
                 context.checkpoint = dict(batch.checkpoint)
-                self.checkpoints[cache_key] = deepcopy(batch.checkpoint), outcome.pop('_checkpoint_stamp')
+                context.published_hours = recovery.catalog if recovery.catalog and recovery.catalog.owner == key else None
+                self.checkpoints[cache_key] = deepcopy(batch.checkpoint), outcome.pop('_checkpoint_stamp'), scope
                 totals = ('records_written', 'records_created', 'records_updated')
                 result.update({k: v for k, v in outcome.items() if k not in totals})
                 for name in totals: result[name] += outcome.get(name, 0)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict
 from copy import copy, deepcopy
 from contextlib import asynccontextmanager
 import hmac
@@ -119,6 +120,10 @@ def create_app(configuration, *, start_indexer=True):
     api = NativeAPI(configuration.root)
     index = TimelineIndex(configuration)
     queries, storage = Queries(index), Storage(index)
+    # Only complete, single-page progressive reads are reusable. The ETag
+    # includes resolved filters, user, namespaces, projection and index revision.
+    # This per-worker LRU is accessed on the ASGI event loop between awaits.
+    windows = OrderedDict()
     from .namespace_workspace import NamespaceWorkspace
     hbds_store = NamespaceWorkspace(configuration) if configuration.namespace_files else Store(configuration.hbds_path, configuration.root) if configuration.hbds_path else None
     hbds_snapshot = hbds_store.read() if hbds_store else None
@@ -262,12 +267,18 @@ def create_app(configuration, *, start_indexer=True):
                     return await live(request, params)
                 state = await run_in_threadpool(index.status)
                 etag = 'W/"' + digest([queries.identity(params), params.get("progressive"), state["revision"]]) + '"'
-                conditional = request.method == "GET" and not any(params.get(key) for key in ("cursor", "cancel", "history")) and not state["indexing"]
+                conditional = (request.method == "GET" and not any(params.get(key) for key in ("cursor", "cancel", "history"))
+                               and not state["indexing"] and not state.get("warnings") and not state.get("warningCount"))
                 headers = {"Cache-Control": "private, no-cache", "Vary": "Accept", "X-Timeline-Revision": state["revision"]}
                 if conditional:
                     headers["ETag"] = etag
                     if request.headers.get("if-none-match") == etag:
                         return Response(status_code=304, headers=headers)
+                    if etag in windows:
+                        windows.move_to_end(etag)
+                        payload, metadata = windows[etag]
+                        request.state.timeline = metadata
+                        return Response(payload, media_type="application/json", headers=headers)
                 body = await run_in_threadpool(queries.query, params)
                 request.state.timeline = body["timelineMatch"]
                 if body['timelineMatch'].get('reason') == 'index_busy':
@@ -275,7 +286,17 @@ def create_app(configuration, *, start_indexer=True):
                     headers['Cache-Control'] = 'no-store'
                 # Revision may change while initial indexing finishes.
                 headers["X-Timeline-Revision"] = body["timelineMatch"].get("revision", state["revision"])
-                return JSONResponse(body, headers=headers)
+                if headers["X-Timeline-Revision"] != state["revision"]:
+                    headers.pop("ETag", None)
+                response = JSONResponse(body, headers=headers)
+                metadata = body["timelineMatch"]
+                if ("ETag" in headers and params.get("progressive") == "1" and metadata.get("complete")
+                        and not metadata.get("nextCursor") and len(response.body) <= 1024 * 1024):
+                    windows[etag] = (response.body, metadata)
+                    windows.move_to_end(etag)
+                    while len(windows) > 128 or sum(len(item[0]) for item in windows.values()) > 16 * 1024 * 1024:
+                        windows.popitem(last=False)
+                return response
             if request.headers.get("accept") == "text/event-stream":
                 return Response("data:" + compact(body) + "\n\n", status, media_type="text/event-stream")
             return JSONResponse(body, status)
@@ -315,7 +336,7 @@ def create_app(configuration, *, start_indexer=True):
     async def websocket_sessions(socket):
         await socket.accept()
         params = dict(socket.query_params)
-        allowed = {"startDate", "endDate", "scene", "namespace", "namespaces", "userName", "timelineName", "filter", "search", "searchMode", "sortBy", "progressive", "cursor", "cancel", "history"}
+        allowed = {"startDate", "endDate", "scene", "namespace", "namespaces", "userName", "timelineName", "filter", "search", "searchMode", "sortBy", "progressive", "cursor", "cancel", "history", "overview"}
         try:
             while True:
                 try:

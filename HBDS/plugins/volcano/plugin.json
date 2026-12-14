@@ -1,6 +1,6 @@
 {
   "id": "volcano",
-  "version": "2.9.7",
+  "version": "2.9.8",
   "api_version": "1",
   "runtime": "python",
   "capabilities": [

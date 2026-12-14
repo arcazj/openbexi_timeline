@@ -64,7 +64,7 @@ export function field(record, paths, fallback) {
     return fallback;
 }
 
-export function parseTimelineData(text, source = {}) {
+export function parseTimelineData(text, source = {}, normalized) {
     let payload;
     if (source.format === "simile-xml") {
         // Legacy descriptions contain unbalanced HTML. An inert document tolerates
@@ -77,7 +77,8 @@ export function parseTimelineData(text, source = {}) {
             description: element.querySelector('a[href]') ? element.innerHTML.trim() : element.textContent.trim().replace(/\s+/g, " ")
         }))};
     } else if (!source.format || source.format === "json") {
-        payload = JSON.parse(text);
+        // Connected responses have already been decoded by the transport.
+        payload = typeof text === 'string' ? JSON.parse(text) : text;
     } else {
         throw new Error("Unsupported dataset format: " + source.format);
     }
@@ -86,6 +87,7 @@ export function parseTimelineData(text, source = {}) {
     const fields = source.fields || {};
     const usedIds = new Set();
     const normalize = (record, index, zone = false) => {
+        if (normalized && record.sourceRecordKey && normalized.has(record)) return normalized.get(record);
         const data = {...record.data};
         delete data.sourceRecordKey;
         // Legacy grouping fields can be at the top level. Preserve arbitrary
@@ -134,6 +136,7 @@ export function parseTimelineData(text, source = {}) {
             if (!event.end) throw new Error("A highlight zone needs an end date: " + title);
         }
         if (Array.isArray(record.activities)) event.activities = record.activities.map((activity, i) => normalize(activity, index + "-" + i));
+        if (normalized && record.sourceRecordKey) normalized.set(record,event);
         return event;
     };
     const events = records.filter(record => record && !record.deletedAt).map((record, index) => normalize(record, index));

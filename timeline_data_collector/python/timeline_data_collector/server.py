@@ -164,16 +164,17 @@ class Dashboard:
             running = [runner.state.get(ident) for ident in active]
             for group, source in runner.configuration.sources(include_disabled=True):
                 namespace, ident = group['namespace'], source['id']
-                matches = lambda job: job['request']['source_key'] == source_key(group, source)
+                key = source_key(group, source)
+                matches = lambda job: job['request']['source_key'] == key
                 job = next((job for job in running if matches(job)), None) or next((job for job in jobs if matches(job)), None)
                 schedule = next((entry for entry in schedules if entry['namespace'] == namespace and entry['source'] == ident), None)
                 if self.collector:
                     with self.collector.guard:
-                        schedule = self.collector.entries.get(source_key(group, source))
+                        schedule = self.collector.entries.get(key)
                 entry = dict(workspace=workspace, namespace=namespace, source=ident, scheduled=schedule is not None, status='idle')
                 if source['source_plugin'] == 'loki':
                     entry['acquisition'] = read_json(runner.configuration.state_root / 'plugins' /
-                                                     source_key(group, source)[:24] / 'loki/status.json', {})
+                                                     key[:24] / 'loki/status.json', {})
                     acquisition = entry['acquisition']
                     if acquisition.get('availability') == 'unavailable':
                         alerts.append(namespace+'/'+ident+': Loki unavailable; local conversion continues')

@@ -35,7 +35,7 @@
 - [Consolidated 2.4 prompt and requirements](design/2.4/implementation-prompt.md) ·
   [Delivery and validation record](design/2.4/delivery-checklist.md)
 - [Release history](https://github.com/arcazj/openbexi_timeline/releases)
-- Release notes: [2.9.7](release-2.9.7.md), [2.9.6](release-2.9.6.md)
+- Release notes: [2.9.8](release-2.9.8.md), [2.9.7](release-2.9.7.md), [2.9.6](release-2.9.6.md)
 
 ## Application captures
 

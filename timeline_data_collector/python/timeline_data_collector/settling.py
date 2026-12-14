@@ -1,8 +1,30 @@
 """Persistent metadata observations; active inputs never need to be read to poll them."""
 from contextlib import closing
+import os
 import sqlite3
 import time
 from pathlib import Path
+from .publication import unpack_scope
+
+
+class HistoryRevisions:
+    """Compare only dates actually encountered by the current reader.
+
+    Each saved correlation window can include several adjacent days. Walking
+    every window on restart and after every backfill commit duplicates most
+    of that work, even when today's source directory is empty.
+    """
+    def __init__(self, source, scopes):
+        self.source = {'execution': source.get('execution', {}), 'source_path': source.get('source_path')}
+        self.scopes = scopes
+        self.revisions = {}
+
+    def get(self, day):
+        if day not in self.revisions:
+            saved = unpack_scope(self.scopes.get('history:' + day, {}))
+            revision = source_date_revisions(self.source, saved.get('files', {})).get(day)
+            self.revisions[day] = revision['revision'] if revision else None
+        return self.revisions[day]
 
 
 def source_date_revisions(source, manifest):
@@ -12,14 +34,18 @@ def source_date_revisions(source, manifest):
     from .source_cleanup import DateLayout
     from .io import identity
     layout, root = DateLayout(model), Path(source['source_path']).resolve()
-    groups = {}
+    groups, parents = {}, {}
     for path, stamp in manifest.items():
         # Generic readers persist content hashes, optimized readers persist stat
         # fingerprints. Only the latter can compare an already scanned revision.
-        if not isinstance(stamp, str) or len(stamp.split(':')) != 5: continue
-        try: located = layout.locate(Path(path).relative_to(root))
-        except ValueError: continue
-        if located: groups.setdefault(located[0], {})[path] = stamp
+        if not isinstance(stamp, str) or stamp.count(':') != 4: continue
+        parent = os.path.dirname(path)
+        if parent not in parents:
+            try: located = layout.locate(Path(path).relative_to(root))
+            except ValueError: located = None
+            parents[parent] = located[0] if located else None
+        day = parents[parent]
+        if day: groups.setdefault(day, {})[path] = stamp
     return {day: {'revision': identity(files), 'modified_ns': max(int(stamp.split(':')[3]) for stamp in files.values())}
             for day, files in groups.items()}
 
@@ -54,7 +80,14 @@ def settled_manifest(context, manifest):
         db.execute('CREATE TABLE IF NOT EXISTS observations (path TEXT PRIMARY KEY, stamp TEXT NOT NULL, since REAL NOT NULL)')
         # Serialize observers in the discovery and live-input threads.
         db.execute('BEGIN IMMEDIATE')
-        observations = {path: (stamp, since) for path, stamp, since in db.execute('SELECT path,stamp,since FROM observations')}
+        # A live poll may select a handful of files from years of observations.
+        observations = {}
+        names = list(map(str, manifest))
+        for offset in range(0, len(names), 500):
+            selected = names[offset:offset+500]
+            rows = db.execute('SELECT path,stamp,since FROM observations WHERE path IN ('
+                              + ','.join('?' for _ in selected) + ')', selected)
+            observations.update((path, (stamp, since)) for path, stamp, since in rows)
         for path, stamp in manifest.items():
             old = observations.get(str(path))
             if old is None or old[0] != stamp or old[1] > now:

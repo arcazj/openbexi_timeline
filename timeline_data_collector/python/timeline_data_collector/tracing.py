@@ -85,6 +85,7 @@ class StartupTrace:
         self.heartbeat_seconds = heartbeat_seconds
 
     def note(self, message, **fields):
+        if not self.logger.isEnabledFor(self.level): return
         detail = ' '.join('%s=%s' % (name, json.dumps(value, ensure_ascii=True))
                           for name, value in safe_fields(fields).items())
         self.logger.log(self.level, '[startup %s] %s%s', self.scope, safe_text(message),

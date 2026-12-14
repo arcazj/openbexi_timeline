@@ -97,6 +97,23 @@ class DatedCleanupTests(unittest.TestCase):
         self.assertIn('2026_11_08', files[0].parts)
         self.assertEqual(gzip.decompress(files[0].read_bytes()), data)
 
+    def test_plain_and_quoted_chunks_keep_only_real_record_boundaries(self):
+        from datetime import timezone
+        from timeline_data_collector.source_cleanup import inspect_contents
+        import hashlib
+        prefix = b'2026-11-08 15:00:00 trace\n'
+        with patch('timeline_data_collector.source_cleanup.BLOCK', 256):
+            for split in (126, 127, 128, 235, 254, 255, 256):
+                for tail, expected in [
+                        (b'2026-11-09 05:00:00 incidental\n', '2026-11-08'),
+                        (b'\n[2026-11-09 05:00:00] trace\n', None),
+                        (b'\n{"time":"2026-11-09T01:30:00+02:00"}\n', '2026-11-08'),
+                        (b'\n{"time":"2026-11-09T03:30:00+02:00"}\n', None)]:
+                    data = prefix.ljust(split, b'x') + tail
+                    path = self.file(data=data)
+                    result = inspect_contents(path, fingerprint(path.stat()), timezone.utc, lambda: None)
+                    self.assertEqual(result, (hashlib.sha256(data).hexdigest(), expected, len(data)))
+
     def test_build_headers_and_message_dates_cannot_authorize_relocation(self):
         header = b'ver->SAMPLE $Header: parser.cc,v 1.6 2005-05-27 17:22:34 demo Exp $\n'
         path = self.file('2026_11_09', data=header)
@@ -170,6 +187,24 @@ class DatedCleanupTests(unittest.TestCase):
         duplicate = self.file('2026_11_09', 'copy.log.gz')
         files, _ = self.clean([duplicate])
         self.assertEqual(files, []); self.assertTrue(correct.exists()); self.assertFalse(duplicate.exists())
+
+    def test_interrupted_history_reuses_verified_files_and_retries_unfinished_moves(self):
+        from timeline_data_collector.contracts import Cancelled
+        from timeline_data_collector.source_cleanup import inspect_contents
+        first = self.file('2026_11_09', 'a.log.gz')
+        second = self.file('2026_11_09', 'b.log.gz', b'2026-11-08 13:00:00 another trace\n')
+        def interrupt(path, *args):
+            if path == second: raise Cancelled('new current input')
+            return inspect_contents(path, *args)
+        with patch('timeline_data_collector.source_cleanup.inspect_contents', side_effect=interrupt):
+            with self.assertRaises(Cancelled): self.clean()
+        self.assertTrue(first.exists() and second.exists())
+        self.assertEqual(self.context.checkpoint, {})
+        with patch('timeline_data_collector.source_cleanup.inspect_contents', wraps=inspect_contents) as inspect:
+            files, _ = self.clean()
+        self.assertEqual([call.args[0] for call in inspect.call_args_list], [second])
+        self.assertEqual(len(files), 2)
+        self.assertTrue(all('2026_11_08' in path.parts for path in files))
 
     def test_force_and_periodic_verification_audit_unchanged_metadata(self):
         from timeline_data_collector.source_cleanup import inspect_contents

@@ -425,6 +425,88 @@ class ServerTests(unittest.TestCase):
             working["cursor"] = cursor
         self.fail("Unbounded pagination")
 
+    def test_indexed_bounds_follow_durations_replacements_removals_and_upgrades(self):
+        self.write([event("point"), event("long", start="2025-01-01T00:00:00Z", end="2027-01-01T00:00:00Z")])
+        bounds = [instant("2025-01-01T00:00:00Z"), instant("2027-01-01T00:00:00Z")]
+        self.assertEqual(bounds, self.queries.page(PARAMS)["timelineMatch"]["indexedRange"])
+        with self.index.connect() as db:
+            db.execute("DELETE FROM file_bounds")
+        self.index.refresh()
+        self.assertEqual(bounds, self.index.status()["indexedRange"])
+        self.assertEqual(2, self.index.status()["records"])
+        self.write([event("one")])
+        self.assertEqual([instant(event("one")["start"])] * 2, self.index.status()["indexedRange"])
+        self.file.unlink()
+        self.index.refresh()
+        self.assertEqual([], self.queries.page(PARAMS)["timelineMatch"]["indexedRange"])
+        with self.index.connect() as db:
+            self.assertEqual(0, db.execute("SELECT count(*) FROM file_bounds").fetchone()[0])
+        self.write([event("broken", start="invalid")])
+        self.assertNotIn("indexedRange", self.queries.page(PARAMS)["timelineMatch"])
+
+    def test_overview_is_projected_after_matching_and_has_independent_cursors(self):
+        description = "SOC reading " * 3000
+        child = event("a", data={"description": description, "group": "south"})
+        self.write([event("s", activities=[child], render={"color": "green", "image": description}),
+                    event("b"), event("c")])
+        params = {**PARAMS, "overview": "1", "sortBy": "data.group", "searchMode": "text", "search": "reading"}
+        first = self.queries.page(params)
+        meta = first["timelineMatch"]
+        self.assertEqual(1, meta["navigationVersion"])
+        self.assertTrue(meta["overview"])
+        self.assertNotIn(description, json.dumps(first))
+        parent = first["events"][0]
+        self.assertEqual({"color": "green"}, parent["render"])
+        self.assertFalse(parent["searchMatch"])
+        self.assertTrue(parent["activities"][0]["searchMatch"])
+        self.assertEqual("south", parent["activities"][0]["data"]["group"])
+        continuation = {**params, "cursor": meta["nextCursor"]}
+        self.assertIn("error", self.queries.page({**continuation, "overview": ""})["timelineMatch"])
+        self.assertEqual(["c"], [e["id"] for e in self.queries.page(continuation)["events"]])
+        detail = self.queries.page(PARAMS)["events"][0]
+        self.assertEqual(description, detail["activities"][0]["data"]["description"])
+        self.assertEqual(parent["sourceRecordKey"], detail["sourceRecordKey"])
+        self.assertEqual([], self.scan({"overview": "1", "namespaces": "[]"})[0])
+
+    def test_complete_windows_cache_by_filter_projection_and_revision_without_pins(self):
+        from unittest.mock import patch
+        self.write([event("original", data={"description": "private detail"})])
+        path = "/openbexi_timeline/sessions"
+        with TestClient(create_app(self.conf, start_indexer=False)) as client:
+            first = client.get(path, params=PARAMS)
+            with patch.object(Queries, "query", side_effect=AssertionError("cache miss")):
+                self.assertEqual(first.content, client.get(path, params={**PARAMS, "loadId": "new"}).content)
+            overview = client.get(path, params={**PARAMS, "overview": "1"}, headers={"If-None-Match": first.headers["etag"]})
+            self.assertNotEqual(first.headers["etag"], overview.headers["etag"])
+            self.assertNotIn("private detail", overview.text)
+            self.assertFalse(client.get(path, params={**PARAMS, "namespaces": "[]"}).json()["events"])
+            self.write([event("replacement")])
+            next_read = client.get(path, params=PARAMS)
+            self.assertEqual("replacement", next_read.json()["events"][0]["id"])
+            self.assertNotEqual(first.headers["etag"], next_read.headers["etag"])
+            with self.index.connect() as db:
+                self.assertEqual(0, db.execute("SELECT count(*) FROM cursor_files").fetchone()[0])
+                self.assertEqual(0, db.execute("SELECT count(*) FROM cursors").fetchone()[0])
+
+    def test_dense_forward_page_seeks_and_merges_interleaved_files(self):
+        with self.index.connect() as db:
+            for n in range(4):
+                db.execute("INSERT INTO cursor_files VALUES(?,?,?,?,?)", ("test", str(n), "current", n, "[]"))
+            db.executemany("INSERT INTO records(file_key,version,start,end,payload,created) VALUES(?,?,?,?,?,?)",
+                           ((str(i % 4), "current", i, i, "{}", 0) for i in range(20000)))
+            instructions = 0
+            def progress():
+                nonlocal instructions
+                instructions += 100
+                return 0
+            db.set_progress_handler(progress, 100)
+            rows = self.queries.forward_rows(db, "test", 1000, 0, 20000)
+            sample = [next(rows) for _ in range(20)]
+            rows.close()
+            self.assertEqual(list(range(1001, 1021)), [row["id"] for row in sample])
+            self.assertEqual([0, 1, 2, 3] * 5, [row["source"] for row in sample])
+            self.assertLess(instructions, 5000, "Each page must not sort the remaining dense window")
+
     def test_index_skips_nonoverlap_and_keeps_long_sessions(self):
         self.write([event("long", start="2025-01-01T00:00:00Z", end="2027-01-01T00:00:00Z", activities=[event("child"), event("outside", start="2028-01-01T00:00:00Z")]),
                     event("point"), event("outside", start="2028-01-01T00:00:00Z")])
@@ -660,11 +742,11 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(200, client.get("/").status_code)
             self.assertEqual(404, client.get("/secret.yml").status_code)
             self.assertEqual(404, client.get("/state/timeline.sqlite3").status_code)
-            self.assertEqual("2.9.7", client.get("/openbexi_timeline/config").json()["server"]["version"])
+            self.assertEqual("2.9.8", client.get("/openbexi_timeline/config").json()["server"]["version"])
             self.assertEqual(400, client.get("/openbexi_timeline/sessions", params={**PARAMS, "startDate": "bad"}).status_code)
             response = client.get("/openbexi_timeline/sessions", params=PARAMS)
             self.assertEqual(200, response.status_code)
-            self.assertEqual("Python/2.9.7", response.headers["x-timeline-server"])
+            self.assertEqual("Python/2.9.8", response.headers["x-timeline-server"])
             self.assertEqual(304, client.get("/openbexi_timeline/sessions", params=PARAMS, headers={"If-None-Match": response.headers["etag"]}).status_code)
             self.assertEqual(200, client.get("/api/v1/models").status_code)
             self.assertEqual(200, client.get("/openbexi_timeline_sse/sessions", params=PARAMS).status_code)

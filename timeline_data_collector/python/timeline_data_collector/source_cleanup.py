@@ -12,6 +12,7 @@ import time
 from zoneinfo import ZoneInfo
 
 from .compression import BLOCK, COMPRESSED, _locked, _unchanged, logical_path, matches_filter
+from .contracts import Cancelled
 from .io import identity, model_root
 from .settling import fingerprint, remember_settled, source_date_revisions
 from .progress import source_activity, tracked_files
@@ -20,6 +21,21 @@ from .progress import source_activity, tracked_files
 DATE_TOKEN = re.compile(r'(?<![a-z])(yyyy|mm|dd)(?![a-z])', re.I)
 AUDIT_SECONDS = 1.0
 AUDIT_FILES = 100
+INSPECTION_BATCH = 128
+
+
+@contextmanager
+def inspection_cache(path):
+    """Keep verified observations when a current arrival preempts history."""
+    with closing(sqlite3.connect(path, timeout=30)) as db, db:
+        try:
+            yield db
+        except Cancelled:
+            # Rows are inserted only after a complete read and stamp check.
+            # Unfinished groups keep cleaned=0 and are retried. This database
+            # never advances the converter's publication checkpoint.
+            db.commit()
+            raise
 
 
 class DateLayout:
@@ -57,7 +73,13 @@ class DateLayout:
 
 
 # Read record timestamps, not incidental dates in messages or build headers.
-TRACE_TIME = re.compile(rb'(?:^[ \t]*\[?|"(?:@?timestamp|time|start|end)"[ \t]*:[ \t]*")(\d{4}[-/]\d{2}[-/]\d{2})[ T]((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)(?:[.,]\d{1,9})?(?:[ \t]?(Z|UTC|[+-]\d{2}:?\d{2}))?(?!\d)', re.M)
+_STAMP = (rb'(\d{4}[-/]\d{2}[-/]\d{2})[ T]((?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d)'
+          rb'(?:[.,]\d{1,9})?(?:[ \t]?(Z|UTC|[+-]\d{2}:?\d{2}))?(?!\d)')
+_LINE = rb'\n[ \t]*\[?'
+# A literal newline lets the regex engine jump to the next record instead of
+# testing a multiline anchor at every byte of large, mostly unquoted traces.
+PLAIN_TRACE_TIME = re.compile(_LINE + _STAMP)
+TRACE_TIME = re.compile(rb'(?:' + _LINE + rb'|"(?:@?timestamp|time|start|end)"[ \t]*:[ \t]*")' + _STAMP)
 JOURNAL_TIME = re.compile(rb'"__REALTIME_TIMESTAMP"\s*:\s*"?(\d{16})"?')
 
 
@@ -84,13 +106,14 @@ def inspect_contents(path, stamp, zone, check):
                 if b'\x00' in chunk:
                     invalid = True
                     continue
-                # A carried fragment may start in the middle of a message. Keep
-                # its preceding byte and prevent a synthetic start-of-line.
-                text = (b'x' + carry if carry else b'') + chunk
+                # Only the very first block is prefixed with a synthetic newline.
+                # A carried fragment in the middle of a message cannot start a record.
+                text = carry + chunk
                 # Delay timestamp starts near a block boundary until their UTC
                 # offset is available. At EOF, consume the final short tail.
-                limit = max(0, len(text)-128) if chunk else len(text)
-                for match in TRACE_TIME.finditer(text):
+                limit = max(0, len(text)-129) if chunk else len(text)
+                quoted = b'"' in text
+                for match in (TRACE_TIME if quoted else PLAIN_TRACE_TIME).finditer(text):
                     if match.start() >= limit: break
                     day, clock, offset = match.groups()
                     day = day.replace(b'/', b'-')
@@ -106,7 +129,7 @@ def inspect_contents(path, stamp, zone, check):
                         except ValueError: invalid = True; break
                     days.add(dates[key])
                     if len(days) > 1: break
-                if len(days) <= 1 and not invalid:
+                if quoted and len(days) <= 1 and not invalid:
                     for match in JOURNAL_TIME.finditer(text):
                         if match.start() >= limit: break
                         days.add(datetime.fromtimestamp(int(match[1])/1_000_000, timezone.utc).date().isoformat())
@@ -229,7 +252,7 @@ def _cleanup_sources(context, files, manifest, *, bounded=True):
         return row
 
     context.workdir.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(context.workdir / 'source-cleanup.sqlite3', timeout=30)) as db, db:
+    with inspection_cache(context.workdir / 'source-cleanup.sqlite3') as db:
         db.execute('CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, signature TEXT, stamp TEXT, digest TEXT, day TEXT, scope TEXT, size INTEGER, verified REAL NOT NULL DEFAULT 0)')
         if 'verified' not in {row[1] for row in db.execute('PRAGMA table_info(files)')}:
             db.execute('ALTER TABLE files ADD COLUMN verified REAL NOT NULL DEFAULT 0')
@@ -275,9 +298,11 @@ def _cleanup_sources(context, files, manifest, *, bounded=True):
                 stamp = ready[str(path)]
                 row = observe(db, path, stamp); inspected += 1
                 observations.append((path, row))
+                if inspected % INSPECTION_BATCH == 0: db.commit()
             except (OSError, EOFError) as error: context.progress('Deferring source cleanup for %s: %s', path, error)
         # Prefer an existing correctly dated copy, including a differently named
         # one; index the selected unit before choosing survivors.
+        db.commit()
         handled = set()
         mutation_started = time.monotonic()
         for path, row in observations:

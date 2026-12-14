@@ -1,4 +1,4 @@
-# Windows installation — 2.9.7
+# Windows installation — 2.9.8
 
 Download `openbexi-timeline-<version>-windows-x64-setup.exe` from the
 [latest release](https://github.com/arcazj/openbexi_timeline/releases/latest).

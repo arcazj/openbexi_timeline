@@ -10,6 +10,24 @@ import uuid
 from .matching import MIN_TIME, Search, annotate, compact, compile_filter, counts, digest, has_match, instant, iso
 
 
+def overview_record(record, group):
+    """Project only after namespace, source, filter and search evaluation."""
+    keys = ("id", "ID", "sourceRecordKey", "namespace", "start", "end", "zone",
+            "searchMatch", "deletedAt", "title", "kind", "color", "opacity")
+    result = {name: record[name] for name in keys if name in record}
+    data = record.get("data")
+    if isinstance(data, dict):
+        result["data"] = {k: data[k] for k in ("title", "kind", "namespace", group) if k in data}
+    if group and group in record and group not in ("activities", "render", "data"):
+        result[group] = record[group]
+    render = record.get("render")
+    if isinstance(render, dict):
+        result["render"] = {k: render[k] for k in ("color", "opacity") if k in render}
+    if isinstance(record.get("activities"), list):
+        result["activities"] = [overview_record(child, group) for child in record["activities"]]
+    return result
+
+
 def envelope(params, events=None, **metadata):
     return {"dateTimeFormat": "iso8601", "scene": params.get("scene", "0"), "events": events or [],
             "timelineMatch": {"version": 1, "provider": "json_file", "query": params.get("search", ""),
@@ -30,7 +48,7 @@ class Queries:
 
     def identity(self, params):
         return digest([self.config.signature, {key: params.get(key, "") for key in (
-            "startDate", "endDate", "scene", "namespace", "namespaces", "userName", "timelineName", "filter", "sortBy", "search", "searchMode", "history")}])
+            "startDate", "endDate", "scene", "namespace", "namespaces", "userName", "timelineName", "filter", "sortBy", "search", "searchMode", "history", "overview")}])
 
     def validate(self, params):
         lower, upper = instant(params.get("startDate")), instant(params.get("endDate"))
@@ -52,10 +70,11 @@ class Queries:
         source_clause = " AND f.source IN (" + ",".join("?" for _ in source_indices) + ")" if source_indices is not None else ""
         db.execute("""INSERT OR IGNORE INTO cursor_files
             SELECT ?,f.key,f.version,f.source,f.warning FROM files f
-            WHERE (f.warning!='[]' OR EXISTS (
+            LEFT JOIN file_bounds b ON b.file_key=f.key AND b.version=f.version
+            WHERE (f.warning!='[]' OR ((b.file_key IS NULL OR (b.first_start<=? AND b.last_end>=?)) AND EXISTS (
               SELECT 1 FROM records r INDEXED BY records_file_window
-              WHERE r.file_key=f.key AND r.version=f.version AND r.start<=? AND r.end>=?))""" + source_clause,
-                   (identifier, upper, lower, *(source_indices or [])))
+              WHERE r.file_key=f.key AND r.version=f.version AND r.start<=? AND r.end>=?)))""" + source_clause,
+                   (identifier, upper, lower, upper, lower, *(source_indices or [])))
 
     def page(self, params):
         try:
@@ -68,6 +87,31 @@ class Queries:
                             nextCursor=params.get('cursor') or 'pending:' + self.identity(params),
                             recordsExamined=0, recordsReturned=0, recordsExcluded=0,
                             revision=self.index.status()['revision'])
+
+    @staticmethod
+    def forward_rows(db, identifier, last_id, lower, upper):
+        # The covering index is already in id order within a file version.
+        # Read only to the page boundary, even for very dense windows. Bound
+        # the number of live SQLite statements for multi-year requests.
+        parts = db.execute("SELECT file_key,version,source FROM cursor_files WHERE cursor=? LIMIT 129",
+                           (identifier,)).fetchall()
+        if len(parts) > 128:
+            yield from db.execute("""SELECT r.id,r.start,c.source FROM cursor_files c
+                CROSS JOIN records r INDEXED BY records_file_window
+                  ON r.file_key=c.file_key AND r.version=c.version
+                WHERE c.cursor=? AND r.id>? AND r.start<=? AND r.end>=?
+                ORDER BY r.id LIMIT 4097""", (identifier, last_id, upper, lower))
+            return
+        streams = []
+        try:
+            for part in parts:
+                streams.append(db.execute("""SELECT id,start,? AS source FROM records INDEXED BY records_file_window
+                    WHERE file_key=? AND version=? AND id>? AND start<=? AND end>=?
+                    ORDER BY id LIMIT 4097""", (part["source"], part["file_key"], part["version"], last_id, upper, lower)))
+            yield from heapq.merge(*streams, key=lambda row: row["id"])
+        finally:
+            for stream in streams:
+                stream.close()
 
     @staticmethod
     def history_rows(db, identifier, last_start, last_id, lower, upper):
@@ -159,19 +203,12 @@ class Queries:
             # Keep diagnostics bounded without silently declaring full coverage.
             warnings = warnings[:100]
             history = params.get("history") == "backward"
+            overview = params.get("overview") == "1" and not history
+            group = params.get("sortBy", "").removeprefix("data.").split(".")[0]
             if history:
                 rows = self.history_rows(db, identifier, state.get("lastStart", upper+1), state["last"], lower, upper) if not state["initial"] else None
             else:
-                # Seek within the pinned file versions using a covering index.
-                # Re-scanning the R-tree includes retired versions and sorts them
-                # on every page, potentially exhausting the budget before reading.
-                sql = """SELECT r.id,r.start,c.source FROM cursor_files c
-                         CROSS JOIN records r INDEXED BY records_file_window
-                           ON r.file_key=c.file_key AND r.version=c.version
-                         WHERE c.cursor=? AND r.id>? AND r.start<=? AND r.end>=?
-                         ORDER BY r.id LIMIT 4097"""
-                arguments = (identifier, state["last"], upper, lower)
-                rows = db.execute(sql, arguments)
+                rows = self.forward_rows(db, identifier, state["last"], lower, upper)
             events, examined, size, exhausted = [], 0, 0, True
             for row_record in rows or ():
                 if examined and (examined >= 4096 or time.monotonic() - slice_started >= .25 or len(events) >= self.config.page_size or size >= 512 * 1024):
@@ -188,6 +225,8 @@ class Queries:
                 if item is not None and params.get("history") == "backward" and search.active and not has_match(item):
                     item = None
                 if item is not None:
+                    if overview:
+                        item = overview_record(item, group)
                     item_size = len(compact(item).encode("utf-8"))
                     if events and size + item_size > 512 * 1024:
                         exhausted = False
@@ -211,6 +250,7 @@ class Queries:
                                  "action": "Narrow the time window or filter, or increase the server query limits."})
             state["done"] = done
             result = envelope(params, events, complete=done and not warnings, revision=state["revision"], progressive=True,
+                              navigationVersion=1, overview=overview,
                               batch=sequence, nextCursor=None if done else f"{identifier}:{sequence + 1}",
                               recordsExamined=examined, recordsReturned=len(events), recordsExcluded=examined-len(events),
                               uniqueSessions=state["sessions"], uniqueEvents=state["events"], cache="index",
@@ -218,6 +258,9 @@ class Queries:
                               elapsedMillis=round((time.monotonic()-started)*1000), warnings=[w["reason"] for w in warnings], warningDetails=warnings,
                               indexing=state["initial"])
             metadata = result["timelineMatch"]
+            if (not history and not status["indexing"] and state["revision"] == status["revision"]
+                    and not status.get("warningCount") and not warnings and "indexedRange" in status):
+                metadata["indexedRange"] = status["indexedRange"]
             if not events and not done:
                 state["emptyPages"] = state.get("emptyPages", 0) + 1
                 metadata["retryAfterMs"] = min(2000, 250 * 2**min(state["emptyPages"], 3)) if state["initial"] else 50
@@ -226,8 +269,13 @@ class Queries:
             if params.get("history") == "backward":
                 metadata["history"] = {"direction": "backward", "supported": True, "exhausted": done,
                                        "incomplete": bool(warnings), "filesExamined": status["files"]}
-            db.execute("UPDATE cursors SET sequence=?,state=?,last=?,touched=? WHERE id=?",
-                       (sequence + 1, compact(state), compact(result), time.time(), identifier))
+            if done and sequence == 0:
+                # No cursor was issued. There is no token to replay or snapshot to pin.
+                db.execute("DELETE FROM cursor_files WHERE cursor=?", (identifier,))
+                db.execute("DELETE FROM cursors WHERE id=?", (identifier,))
+            else:
+                db.execute("UPDATE cursors SET sequence=?,state=?,last=?,touched=? WHERE id=?",
+                           (sequence + 1, compact(state), compact(result), time.time(), identifier))
             return result
 
     def query(self, params):

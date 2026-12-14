@@ -3,6 +3,7 @@
 This module validates configuration structure, not installed processing plugins.
 """
 from copy import deepcopy
+from functools import lru_cache
 import hashlib
 import json
 import os
@@ -43,7 +44,14 @@ def read_yaml(path):
     path = Path(path)
     if path.stat().st_size > 2 * 1024 * 1024:
         raise ValueError('Configuration exceeds 2 MiB')
-    value = yaml.load(path.read_text(encoding='utf-8-sig'), Loader=UniqueLoader)
+    return deepcopy(_parse_yaml(path.read_text(encoding='utf-8-sig')))
+
+
+@lru_cache(maxsize=32)
+def _parse_yaml(text):
+    # Watchers still read the file each pass. Reparse only on content changes,
+    # and never share a mutable configuration between concurrent jobs.
+    value = yaml.load(text, Loader=UniqueLoader)
     if not isinstance(value, dict):
         raise ValueError('Configuration must be a mapping')
     return value
@@ -192,12 +200,17 @@ def validate_service(document, path=None):
 def resolve_namespace_files(paths, hbds_root=None, workspace_path=None):
     paths = [paths] if isinstance(paths, (str, Path)) else list(paths)
     resolved = []
+    cached_aliases = {}
+    workspace = Path(workspace_path).resolve() if workspace_path else None
+    root = Path(hbds_root).resolve() if hbds_root else None
     for selected in paths:
         selected=Path(selected).resolve()
-        metadata=Path(hbds_root).resolve() if hbds_root else (selected.parent.parent if selected.parent.name=='yaml' else selected.parent)
-        workspace=Path(workspace_path).resolve() if workspace_path else metadata/'workspace.json'
-        if workspace.exists():
-            aliases=json.loads(workspace.read_text(encoding='utf-8')).get('aliases',{})
+        metadata=root or (selected.parent.parent if selected.parent.name=='yaml' else selected.parent)
+        path = workspace or metadata/'workspace.json'
+        if path not in cached_aliases:
+            cached_aliases[path] = json.loads(path.read_text(encoding='utf-8')).get('aliases',{}) if path.exists() else {}
+        aliases = cached_aliases[path]
+        if aliases:
             visited=set()
             while selected.name in aliases:
                 if selected.name in visited: raise ValueError('Cyclic namespace filename alias')

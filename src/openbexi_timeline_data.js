@@ -82,8 +82,8 @@ export function prepareStaticBands(timeline, sceneIndex) {
             band.sessionHeight = band.sessionHeight || 7;
             band.defaultEventSize = band.defaultEventSize || (band.name.includes("overview_") ? 1 : 3);
             band.subIntervalPixels = "NONE";
-            // A full-width drag plus its bounded coast must stay inside the
-            // prepared drawing area until the gesture can be recentered.
+            // Prepare three spare viewports per side for ordinary drags.
+            // Longer jumps shift the band surface independently of the records.
             band.multiples = 7;
             band.width = scene.width * band.multiples;
             band.minWidth = scene.width;

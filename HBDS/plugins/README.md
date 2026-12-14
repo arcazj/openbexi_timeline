@@ -5,7 +5,7 @@ are ignored by the public repository, Docker context and release packaging.
 Installing a private package never requires rebuilding the public collector.
 
 Each package owns `plugin.json`, `schemas/options.schema.json`, `pyproject.toml`,
-source, tests and documentation. All public plugins in 2.9.7 run in Python.
+source, tests and documentation. All public plugins in 2.9.8 run in Python.
 The collector discovers `*/plugin.json` under service `plugins.roots`
 and the installed entry-point group `timeline_data_collector.plugins`. An
 editable installation and its identical manifest form one registration;

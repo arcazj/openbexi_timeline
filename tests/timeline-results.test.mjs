@@ -508,6 +508,52 @@ test('Connected repeated pans coast smoothly with pinned updates and complete ba
     } finally {h.close();}
 });
 
+test('Fast main and Overview jumps keep colored bands, grid and dates aligned with bounded resources', async () => {
+    const {h,t,r}=await normalizedProvider();
+    try {
+        const scene=t.ob_scene[0],width=scene.width;
+        const main=scene.bands.find(b=>!b.name.includes('overview_'));
+        const mesh=scene.getObjectByName(main.name), surface=scene.bandSurfaces.find(layer=>layer.mesh===mesh);
+        const geometry=mesh.geometry, color=mesh.material.color.getHexString(), snapshot=r.snapshot;
+        const axis=mesh.getObjectByName(main.name+'_scale_headers').children.find(o=>o.userData.dateAxis);
+        const {formatTimelineValue}=await h.importModule('src/openbexi_timeline_data_parser.js');
+        const {bandTicks}=await h.importModule('src/openbexi_timeline_ticks.js');
+        const measurements=Object.keys(t.measureCache).length;
+        r.beginGesture();
+        const check=shift=>{
+            t.move_band(0,main.name,shift*width,main.y,main.z,true);
+            t.ob_render(0);
+            const left=-width/2-mesh.position.x,right=left+width;
+            geometry.computeBoundingBox();
+            assert.equal(mesh.geometry,geometry);
+            assert.equal(mesh.material.color.getHexString(),color);
+            assert.ok(geometry.boundingBox.min.x<=left && geometry.boundingBox.max.x>=right);
+            assert.equal(axis.position.x+mesh.position.x,0);
+            assert.equal(r.snapshot,snapshot);
+            const ticks=bandTicks(main,main.timeScale.toTime(left),main.timeScale.toTime(right),0);
+            const lines=surface.grid.filter(([line])=>line.visible).map(([line])=>line.position.x);
+            assert.ok(ticks.length>0);
+            assert.ok(surface.widths.size<=lines.length);
+            for(const tick of ticks)assert.ok(lines.some(x=>Math.abs(x-main.timeScale.toPixel(tick.time))<.01));
+            const labels=mesh.children.filter(child=>child.userData.dateLabel && child.visible &&
+                child.position.x>=left && child.position.x<=right);
+            assert.ok(labels.length>0);
+            for (const label of labels) {
+                const tick=ticks.find(tick=>Math.abs(main.timeScale.toPixel(tick.time)-(label.position.x+main.fontSizeInt/2-6))<.01);
+                assert.ok(tick);
+                assert.equal(label.text,formatTimelineValue(tick.time,t.staticTimeAxis,tick.format || main.dateFormat,0));
+            }
+        };
+        const jumps=[.8,2.8,5.2,12.4,-8.8,-19.5,42.75,-.35,0];
+        jumps.forEach(check);
+        const size=t.resTracker[0].resources.size;
+        for(let i=0;i<8;i++)jumps.forEach(check);
+        assert.equal(t.resTracker[0].resources.size,size,'Reversals reuse existing objects');
+        assert.equal(Object.keys(t.measureCache).length,measurements,'Scrolling dates stay out of the shared cache');
+        assert.equal(scene.getObjectByName(main.name),mesh);
+    } finally {h.close();}
+});
+
 test('Connected coast cancels for zoom and reduced motion disables continuation', async () => {
     const {h,t,r,clock}=await normalizedProvider();
     try {

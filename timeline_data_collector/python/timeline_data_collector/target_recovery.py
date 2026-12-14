@@ -10,6 +10,7 @@ from urllib.parse import unquote
 
 from .io import atomic_write, day_path, normalize, timestamp, utc_now, write_json
 from .metadata import descriptor_record
+from .hourly import HourlyIndex
 from .publication import LIMIT, encode_part, encode_publication, read_index, read_part, read_publication
 
 
@@ -24,6 +25,17 @@ def replay_checkpoint(checkpoint):
     return value
 
 
+def inventory_record(record):
+    """Discard large descriptions as each part is verified at startup.
+
+    Nested activities still go through normal descriptor validation. If an
+    export is missing, recovery reloads the full publication under the lock.
+    """
+    if 'activities' in record: return record
+    return {'id': record['id'], 'start': record['start'],
+            'data': {'namespace': record.get('data', {}).get('namespace')}}
+
+
 class TargetRecovery:
     """Keep only an inventory in memory; record payloads remain on disk.
 
@@ -36,6 +48,9 @@ class TargetRecovery:
         self.directories = {}
         self.parts = set()
         self.pending = 0
+        self.catalog = None
+        self.verified = {}
+        self.paths = {}
 
     @staticmethod
     def _descriptor_entries(publisher, records):
@@ -56,11 +71,29 @@ class TargetRecovery:
         for directory, name, record in cls._descriptor_entries(publisher, records):
             yield directory / name, record
 
-    def remember(self, publisher, value, events):
+    def remember(self, publisher, value, events, *, verified=None, window=None):
         inventory = defaultdict(set)
+        paths = {}
+        def owned(relative):
+            # For the same verified generation reuse inventory locations only.
+            # Every actual write still goes through publisher._owned_path.
+            path = self.paths.get(relative) if window else None
+            paths[relative] = path or publisher._owned_path(relative)
+            return paths[relative]
         for relative in value.get('reports', []):
-            path = publisher._owned_path(relative)
+            path = owned(relative)
             inventory[path.parent].add(path.name)
+        catalog = HourlyIndex.build(publisher, value, events, window)
+        if window:
+            # Reuse the already validated descriptor names for unaffected hours.
+            directories = {}
+            for slot, group in window.catalog.parts.items():
+                if slot in window.slots: continue
+                day = slot[:10]
+                if day not in directories:
+                    directories[day] = day_path(publisher.target, day + 'T00:00:00Z') / 'descriptors'
+                for part in group:
+                    inventory[directories[day]].update(key + '.json' for key in part['ids'])
         for directory, name, _ in self._descriptor_entries(publisher, events):
             # normalize() validates IDs before they can become output paths.
             if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,199}\.json', name):
@@ -72,11 +105,14 @@ class TargetRecovery:
         for part in value.get('event_parts', []):
             if not re.fullmatch(r'parts/[a-f0-9]{64}\.json', part['path']):
                 raise ValueError('Invalid publication part path')
-            path = publisher._owned_path('.timeline-collector/' + part['path'])
+            path = owned('.timeline-collector/' + part['path'])
             inventory[path.parent].add(path.name)
             parts.add(path)
         self.directories = dict(inventory)
         self.parts = parts
+        self.paths = paths
+        self.verified = {path: verified[path] for path in parts if verified and path in verified}
+        self.catalog = catalog if len(self.verified) == len(parts) else None
         self.pending = len(value.get('recovery_pending_ids', []))
         self.stamp = publisher.stamp()
 
@@ -102,24 +138,31 @@ class TargetRecovery:
                 self.directories = {}
                 self.parts = set()
                 self.pending = 0
+                self.catalog = None
+                self.verified = {}
+                self.paths = {}
                 return result
             if stamp == self.stamp:
                 missing = self.missing()
                 if not missing:
                     result['records_pending'] = self.pending
                     return result
-            else:
-                missing = None
+            projected = True
             try:
-                value = read_publication(publisher.state_path)
+                verified = {}
+                value = read_publication(publisher.state_path, verified=verified, packed=True, project=inventory_record)
             except FileNotFoundError:
                 # Only missing files trigger reconstruction; malformed JSON,
                 # checksum failures and permissions still fail explicitly.
                 value, restored, reset = self.recover_parts(publisher)
+                projected = False
                 result.update(files_restored=restored, checkpoints_reset=reset)
-            self.remember(publisher, value, value.get('events', []))
-            missing = self.missing()
-            result['files_restored'] += self.restore_exports(publisher, value, missing - self.parts)
+            self.remember(publisher, value, value.get('events', []), verified=verified)
+            missing = self.missing() - self.parts
+            if missing:
+                if projected and value.get('version') == 2:
+                    value = read_publication(publisher.state_path, packed=True)
+                result['files_restored'] += self.restore_exports(publisher, value, missing)
             result['records_pending'] = self.pending
         return result
 

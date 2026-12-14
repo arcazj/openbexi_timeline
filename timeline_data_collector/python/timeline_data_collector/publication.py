@@ -1,6 +1,7 @@
 """Bounded publication files behind one atomic generation/checkpoint index."""
 from pathlib import Path
 from collections import OrderedDict
+import base64
 import hashlib
 import json
 import re
@@ -10,6 +11,51 @@ from .io import timestamp
 
 LIMIT = 64 * 1024 * 1024
 PART_BYTES = 8 * 1024 * 1024
+
+
+def pack_scope(scope):
+    """Compress large historical file maps independently, once per revision."""
+    files = scope.get('files')
+    if not isinstance(files, dict) or len(files) < 1024 or '_collector_files_zlib' in scope:
+        return scope
+    raw = json.dumps(files, ensure_ascii=False, sort_keys=True,
+                     separators=(',', ':'), allow_nan=False).encode()
+    if len(raw) > LIMIT: return scope
+    encoded = base64.b64encode(zlib.compress(raw, 1)).decode('ascii')
+    if len(encoded) >= len(raw): return scope
+    packed = dict(scope, _collector_files_zlib=encoded)
+    del packed['files']
+    return packed
+
+
+def unpack_scope(scope):
+    if '_collector_files_zlib' not in scope: return scope
+    result = dict(scope)
+    try:
+        decoder = zlib.decompressobj()
+        raw = decoder.decompress(base64.b64decode(result.pop('_collector_files_zlib'), validate=True), LIMIT + 1)
+        if len(raw) > LIMIT or not decoder.eof or decoder.unused_data: raise ValueError
+        files = json.loads(raw)
+        if not isinstance(files, dict) or 'files' in result: raise ValueError
+    except (ValueError, TypeError, zlib.error) as error:
+        raise ValueError('Invalid compressed history file manifest') from error
+    result['files'] = files
+    return result
+
+
+def map_history(checkpoint, transform):
+    scopes = checkpoint.get('_collector_scopes')
+    if not scopes: return checkpoint
+    return dict(checkpoint, _collector_scopes={
+        name: transform(saved) if name.startswith('history:') else saved
+        for name, saved in scopes.items()})
+
+
+def transform_history(index, transform):
+    # Do not mutate the current generation while preparing the next one.
+    if 'sources' in index:
+        index['sources'] = {key: dict(source, checkpoint=map_history(source['checkpoint'], transform))
+                            if 'checkpoint' in source else source for key, source in index['sources'].items()}
 
 
 class PublicationFileCache:
@@ -35,7 +81,7 @@ class PublicationFileCache:
             self.entries.clear()
             self.bytes = 0
 
-    def read(self, path):
+    def read(self, path, *, observed=None):
         path = Path(path).absolute()
         try:
             stamp = self.stamp(path)
@@ -53,12 +99,18 @@ class PublicationFileCache:
                     self.bytes -= len(cached[1])
                     cached = None
         if cached:
+            if observed is not None: observed[path] = stamp
             return zlib.decompress(cached[1]), cached[2]
         with path.open('rb') as stream:
-            raw = stream.read(LIMIT + 1)
+            # Avoid a 64 MiB allocation for each small immutable part.
+            raw = stream.read(min(stamp[2], LIMIT) + 1)
+            if len(raw) > stamp[2] and len(raw) <= LIMIT:
+                raw += stream.read(LIMIT + 1 - len(raw))
         digest = hashlib.sha256(raw).hexdigest()
         # Never cache an oversized or concurrently replaced file.
-        if len(raw) <= LIMIT and self.max_bytes > 0 and self.max_entries > 0 and self.stamp(path) == stamp:
+        if len(raw) <= LIMIT and self.stamp(path) == stamp:
+            if observed is not None: observed[path] = stamp
+            if self.max_bytes <= 0 or self.max_entries <= 0: return raw, digest
             compressed = zlib.compress(raw, level=1)
             if len(compressed) <= self.max_bytes:
                 with self.guard:
@@ -94,7 +146,7 @@ def encode_part(records):
                    allow_nan=False).encode('utf-8') for record in records) + b']}')
 
 
-def encode_publication(value, max_bytes=LIMIT, *, previous=None, changed_ids=None):
+def encode_publication(value, max_bytes=LIMIT, *, previous=None, changed_ids=None, window=None, committed=None):
     """Prepare immutable, content-addressed parts before changing visible data.
 
     Small version 1 publications remain inline. Larger namespaces migrate to
@@ -109,7 +161,9 @@ def encode_publication(value, max_bytes=LIMIT, *, previous=None, changed_ids=Non
     index.pop('event_parts', None)
     if value.get('version', 1) == 1:
         raw = encode(index)
-        if len(raw) <= max_bytes: return raw, {}
+        if len(raw) <= max_bytes:
+            if committed is not None: committed.update(index)
+            return raw, {}
         del raw
     records = index.pop('events')
     index.update(version=2, event_parts=[])
@@ -168,6 +222,8 @@ def encode_publication(value, max_bytes=LIMIT, *, previous=None, changed_ids=Non
         previous_hour = hour
         position += 1
     if chunk: flush()
+    if window is not None: window.complete(index, records)
+    transform_history(index, pack_scope)
     raw = encode(index)
     if len(raw) > max_bytes:
         # Optional acceleration must not make an otherwise valid checkpoint
@@ -177,26 +233,29 @@ def encode_publication(value, max_bytes=LIMIT, *, previous=None, changed_ids=Non
     if len(raw) > max_bytes:
         raise ValueError('Publication ownership/checkpoint index exceeds its byte budget; '
                          'output and checkpoint are preserved')
+    if committed is not None: committed.update(index)
     return raw, parts
 
 
-def read_index(path, default=None):
+def read_index(path, default=None, *, packed=False):
     path = Path(path)
     try:
         raw, _ = _FILE_CACHE.read(path)
     except FileNotFoundError: return default
     if len(raw) > LIMIT: raise ValueError('Publication index exceeds its 64 MiB budget')
-    return json.loads(raw)
+    index = json.loads(raw)
+    if not packed and index.get('version') == 2: transform_history(index, unpack_scope)
+    return index
 
 
-def read_part(directory, part):
+def read_part(directory, part, *, verified=None):
     name = part['path']
     if not re.fullmatch(r'parts/[a-f0-9]{64}\.json', name):
         raise ValueError('Invalid publication part path')
     directory = Path(directory).resolve()
     target = (directory / name).resolve()
     if not target.is_relative_to(directory): raise ValueError('Publication part escapes its source')
-    payload, digest = _FILE_CACHE.read(target)
+    payload, digest = _FILE_CACHE.read(target, observed=verified)
     if len(payload) > LIMIT or len(payload) != part['bytes'] or digest != part['sha256']:
         raise ValueError('Publication part integrity check failed')
     records = json.loads(payload)['events']
@@ -204,18 +263,18 @@ def read_part(directory, part):
     return records
 
 
-def read_publication(path, default=None, *, metadata_only=False):
+def read_publication(path, default=None, *, metadata_only=False, verified=None, packed=False, project=None):
     path = Path(path)
     missing = object()
-    value = read_index(path, missing)
+    value = read_index(path, missing, packed=packed)
     if value is missing: return default
     if value.get('version') == 2:
         if not isinstance(value.get('event_parts'), list): raise ValueError('Invalid publication parts')
         events, count = [], 0
         for part in value['event_parts']:
-            records = read_part(path.parent, part)
+            records = read_part(path.parent, part, verified=verified)
             count += len(records)
-            if not metadata_only: events.extend(records)
+            if not metadata_only: events.extend(map(project, records) if project else records)
         if count != value['record_count']: raise ValueError('Publication record count mismatch')
         if not metadata_only: value['events'] = events
     elif value.get('version') != 1:
