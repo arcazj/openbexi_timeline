@@ -77,8 +77,26 @@ async function fixture(t, options = {}) {
         }
         throw new Error('Unexpected request: ' + method + ' ' + url);
     };
-    return {root, mutations, run: (releaseTag=tag) => publishRelease(root, {RELEASE_TAG: releaseTag, GH_TOKEN: 'test', GITHUB_REPOSITORY: 'test/repo'}, fetcher), tags: () => tags};
+    return {root, mutations, run: (releaseTag=tag) => publishRelease(root, {RELEASE_TAG: releaseTag, GH_TOKEN: 'test', GITHUB_REPOSITORY: 'test/repo'}, fetcher), tags: () => tags, release: () => release};
 }
+
+test('README downloads match the files published for the current package version', async t => {
+    const read = file => fs.readFile(new URL('../' + file, import.meta.url), 'utf8');
+    const {version} = JSON.parse(await read('package.json'));
+    const readme = await read('README.md');
+    const f = await fixture(t, {version, extended:true});
+    await f.run();
+    const base = 'https://github.com/arcazj/openbexi_timeline/releases/';
+    assert.ok(readme.includes('](docs/release-' + version + '.md)'));
+    assert.ok(readme.includes('](' + base + 'tag/' + version + ')'));
+    const names = ['source.zip', 'source.tar.gz', 'windows-x64-setup.exe']
+        .map(suffix => 'openbexi-timeline-' + version + '-' + suffix);
+    for (const name of [...names, 'SHA256SUMS']) {
+        assert.ok(readme.includes('](' + base + 'download/' + version + '/' + name + ')'), name);
+        assert.ok(f.release().assets.some(item => item.name === name && item.state === 'uploaded'), name);
+        assert.ok(f.release().body.includes('/releases/download/' + version + '/' + name + ')'), name);
+    }
+});
 
 test('publishes verified installer and notes while preserving historical tags', async t => {
     const f = await fixture(t);

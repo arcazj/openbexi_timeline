@@ -1,16 +1,261 @@
 {
   "events": [
     {
+      "id": "kite-brief",
+      "start": "2026-09-12T11:45:00Z",
+      "data": {
+        "title": "Kite-1 survey approved",
+        "namespace": "DEMO",
+        "mission": "Kite-1",
+        "category": "planning",
+        "status": "ready",
+        "priority": "normal",
+        "description": "The fictional Kite-1 team will map a chain of islands. The first pass tests whether the camera can distinguish clouds from land."
+      },
+      "render": {
+        "color": "#18766e"
+      }
+    },
+    {
+      "id": "kite-prep",
+      "start": "2026-09-12T11:50:00Z",
+      "end": "2026-09-12T12:14:00Z",
+      "data": {
+        "title": "Prepare the camera",
+        "namespace": "DEMO",
+        "mission": "Kite-1",
+        "category": "imaging",
+        "status": "complete",
+        "priority": "normal",
+        "description": "The camera team compares a dark frame with a calibration target before the islands come into view."
+      },
+      "render": {
+        "color": "#3176ae"
+      },
+      "activities": [
+        {
+          "id": "kite-dark",
+          "start": "2026-09-12T11:50:00Z",
+          "end": "2026-09-12T11:58:00Z",
+          "data": {
+            "title": "Measure sensor noise",
+            "namespace": "DEMO",
+            "mission": "Kite-1",
+            "category": "imaging",
+            "status": "complete",
+            "priority": "normal",
+            "description": "A frame taken with the shutter closed sets the baseline for dark pixels."
+          },
+          "render": {
+            "color": "#3176ae"
+          }
+        },
+        {
+          "id": "kite-focus",
+          "start": "2026-09-12T12:02:00Z",
+          "end": "2026-09-12T12:14:00Z",
+          "data": {
+            "title": "Check image sharpness",
+            "namespace": "DEMO",
+            "mission": "Kite-1",
+            "category": "imaging",
+            "status": "complete",
+            "priority": "normal",
+            "description": "The edges of a striped calibration target are sharp enough for the survey."
+          },
+          "render": {
+            "color": "#3176ae"
+          }
+        }
+      ]
+    },
+    {
       "id": "example-event",
       "start": "2026-09-12T12:15:00Z",
       "end": "2026-09-12T12:45:00Z",
       "data": {
-        "title": "Example activity",
+        "title": "First island pass",
         "namespace": "DEMO",
-        "description": "Synthetic demonstration event"
+        "mission": "Kite-1",
+        "category": "imaging",
+        "status": "complete",
+        "priority": "high",
+        "description": "Kite-1 photographs the western and eastern shores. Compare the last exposure with the start of the radio contact."
       },
       "render": {
-        "color": "#77b6a3"
+        "color": "#3176ae"
+      },
+      "activities": [
+        {
+          "id": "kite-west",
+          "start": "2026-09-12T12:15:00Z",
+          "end": "2026-09-12T12:24:00Z",
+          "data": {
+            "title": "Map the western shore",
+            "namespace": "DEMO",
+            "mission": "Kite-1",
+            "category": "imaging",
+            "status": "complete",
+            "priority": "normal",
+            "description": "The first strip covers the harbor and the western headland."
+          },
+          "render": {
+            "color": "#3176ae"
+          }
+        },
+        {
+          "id": "kite-east",
+          "start": "2026-09-12T12:26:00Z",
+          "end": "2026-09-12T12:39:00Z",
+          "data": {
+            "title": "Map the eastern shore",
+            "namespace": "DEMO",
+            "mission": "Kite-1",
+            "category": "imaging",
+            "status": "complete",
+            "priority": "normal",
+            "description": "A bank of clouds crosses the northern end of the second strip."
+          },
+          "render": {
+            "color": "#3176ae"
+          }
+        },
+        {
+          "id": "kite-preview",
+          "start": "2026-09-12T12:34:00Z",
+          "end": "2026-09-12T12:45:00Z",
+          "data": {
+            "title": "Build a quick preview",
+            "namespace": "DEMO",
+            "mission": "Kite-1",
+            "category": "processing",
+            "status": "complete",
+            "priority": "normal",
+            "description": "A low-resolution mosaic is ready before the last full-resolution image arrives."
+          },
+          "render": {
+            "color": "#3176ae"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kite-contact",
+      "start": "2026-09-12T12:30:00Z",
+      "end": "2026-09-12T13:02:00Z",
+      "data": {
+        "title": "Radio contact",
+        "namespace": "DEMO",
+        "mission": "Kite-1",
+        "category": "communications",
+        "status": "complete",
+        "priority": "normal",
+        "description": "The receiving team collects preview frames while the camera is still imaging."
+      },
+      "render": {
+        "color": "#3176ae"
+      },
+      "activities": [
+        {
+          "id": "kite-preview-transfer",
+          "start": "2026-09-12T12:38:00Z",
+          "end": "2026-09-12T12:47:00Z",
+          "data": {
+            "title": "Receive preview tiles",
+            "namespace": "DEMO",
+            "mission": "Kite-1",
+            "category": "communications",
+            "status": "complete",
+            "priority": "normal",
+            "description": "Small tiles arrive first so the team can decide whether to request another pass."
+          },
+          "render": {
+            "color": "#3176ae"
+          }
+        },
+        {
+          "id": "kite-full-transfer",
+          "start": "2026-09-12T12:47:00Z",
+          "end": "2026-09-12T13:02:00Z",
+          "data": {
+            "title": "Receive the full image set",
+            "namespace": "DEMO",
+            "mission": "Kite-1",
+            "category": "communications",
+            "status": "complete",
+            "priority": "normal",
+            "description": "The image count and checksums match the spacecraft manifest."
+          },
+          "render": {
+            "color": "#3176ae"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kite-cloud",
+      "start": "2026-09-12T12:49:00Z",
+      "data": {
+        "title": "Cloud cover flagged",
+        "namespace": "DEMO",
+        "mission": "Kite-1",
+        "category": "quality",
+        "status": "review",
+        "priority": "high",
+        "description": "The preview shows clouds over the northern inlet. A second pass could fill the gap."
+      },
+      "render": {
+        "color": "#b36914"
+      }
+    },
+    {
+      "id": "kite-compare",
+      "start": "2026-09-12T13:04:00Z",
+      "end": "2026-09-12T13:25:00Z",
+      "data": {
+        "title": "Check coverage against the map",
+        "namespace": "DEMO",
+        "mission": "Kite-1",
+        "category": "quality",
+        "status": "complete",
+        "priority": "normal",
+        "description": "The full images confirm that only the northern inlet needs another pass."
+      },
+      "render": {
+        "color": "#3176ae"
+      }
+    },
+    {
+      "id": "kite-revisit",
+      "start": "2026-09-12T14:05:00Z",
+      "end": "2026-09-12T14:18:00Z",
+      "data": {
+        "title": "Revisit the northern inlet",
+        "namespace": "DEMO",
+        "mission": "Kite-1",
+        "category": "imaging",
+        "status": "scheduled",
+        "priority": "high",
+        "description": "A shorter pass will target the gap in the first mosaic."
+      },
+      "render": {
+        "color": "#7853ad"
+      }
+    },
+    {
+      "id": "kite-release",
+      "start": "2026-09-12T15:00:00Z",
+      "data": {
+        "title": "Planned map release",
+        "namespace": "DEMO",
+        "mission": "Kite-1",
+        "category": "publishing",
+        "status": "scheduled",
+        "priority": "low",
+        "description": "The team will release the island mosaic after checking the new strip for clouds."
+      },
+      "render": {
+        "color": "#7853ad"
       }
     }
   ]

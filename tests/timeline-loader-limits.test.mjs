@@ -14,7 +14,7 @@ async function adaptive(run, options={}) {
         captureRanges(){},updateUI(){},explorer:{sourceChanged(){},schedule(){}},
         acceptRemote(data,metadata){accepted.push(data);this.remoteMetadata=metadata;this.complete=metadata.complete;},
         fail(error){throw error;}};
-    const t={name:'SOC',params:[{prefetch:options}],ob_results:r,ob_visible_view:true,
+    const t={name:'DEMO',params:[{prefetch:options}],ob_results:r,ob_visible_view:true,
         ob_scene:[{bands:[{name:'main'},{name:'overview_test'}],getObjectByName(){return {};}}],
         ob_connected(){},ob_not_connected(){}};
     const loader=t.ob_loader=new TimelineLoader(t);
@@ -32,7 +32,7 @@ async function adaptive(run, options={}) {
         requests.push(request);
         state.peak=Math.max(state.peak,++state.pending);
         try {
-            const item={id:'cell'+cell,sourceRecordKey:'source-'+cell,namespace:'SOC',searchMatch:!!request.query,
+            const item={id:'cell'+cell,sourceRecordKey:'source-'+cell,namespace:'DEMO',searchMatch:!!request.query,
                 start:new Date((from+to)/2).toISOString(),data:{title:'activity '+cell}};
             const response={events:[item],timelineMatch:{version:1,navigationVersion:1,overview:request.summary,
                 revision:'one',query:request.query,searchMode:'text',hasCondition:!!request.query,progressive:true,

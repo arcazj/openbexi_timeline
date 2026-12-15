@@ -75,6 +75,11 @@ export function buildTimelineShareURL(timeline, {baseURL, demoId} = {}) {
     // intentionally opens just the page; public demos support a complete view link.
     if (!timeline.staticData || !demo) return page.href;
     page.searchParams.set('demo', demo.id);
+    const story = timeline.demoContext?.story;
+    if (typeof story === 'string' && publicId.test(story) && demo.id === timeline.demoContext.id) {
+        page.searchParams.set('story', story);
+        page.searchParams.set('museum', timeline.ob_scene?.[0]?.ob_camera_type === 'Perspective' ? '1' : '0');
+    }
     for (const [key, value] of Object.entries(captureTimelineViewState(timeline))) page.searchParams.set(key, value);
     return page.href;
 }

@@ -1,0 +1,72 @@
+{
+  "version": "2.9.8",
+  "status": "passed",
+  "verifiedAt": "2026-12-15T17:56:17+00:00",
+  "scope": "Local checks for the 2.9.8 source distribution. Installer and hosted verification run separately in GitHub Actions.",
+  "environment": {
+    "local": "Windows x64",
+    "node": "26.12.1",
+    "python": "3.12",
+    "mosquitto": "2.1.2"
+  },
+  "tests": {
+    "javascript": {
+      "total": 510,
+      "passed": 510,
+      "failed": 0,
+      "skipped": 0
+    },
+    "pythonServerWindows": {
+      "total": 183,
+      "passed": 182,
+      "failed": 0,
+      "skipped": 1,
+      "skipReason": "The local Windows account cannot create symbolic links."
+    },
+    "publicCollector": {
+      "total": 282,
+      "passed": 282,
+      "failed": 0,
+      "skipped": 0,
+      "realMqttBroker": true
+    },
+    "releasePublishing": {
+      "total": 14,
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "guidedTours": {
+      "total": 18,
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "browser": "Chromium",
+      "datasets": 7,
+      "chapters": 22
+    },
+    "staticSite": {
+      "total": 16,
+      "passed": 16,
+      "failed": 0,
+      "skipped": 0,
+      "browser": "Chromium",
+      "widths": [
+        1440,
+        800
+      ]
+    },
+    "demoReplay": {
+      "runs": 2,
+      "preservedIds": 15,
+      "sourceUnchanged": true
+    },
+    "publicConfiguration": {
+      "approvedFiles": 123,
+      "status": "passed"
+    },
+    "readmeAndSchemas": {
+      "status": "passed"
+    }
+  }
+}

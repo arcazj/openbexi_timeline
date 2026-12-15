@@ -15,6 +15,7 @@
     "demo": "node tools/serve-demos.mjs",
     "api": "python -m openbexi_timeline_server --api-only --root . --host 127.0.0.1 --port 8781",
     "demos:readme": "node tools/update-demo-readme.mjs",
+    "demos:screenshots": "node tools/capture-demo-gallery.mjs",
     "demos:validate": "node tools/validate-demo-models.mjs",
     "demos:schemas": "node tools/build-demo-validators.mjs",
     "test:browser": "playwright test",

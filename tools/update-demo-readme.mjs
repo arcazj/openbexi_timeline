@@ -3,6 +3,8 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {projectRoot} from './serve-demos.mjs';
 import {validateDemoCatalog} from '../src/openbexi_timeline_model_validation.js';
+import {feature, gallery} from './demo-gallery.mjs';
+import {chapterURL, stories} from '../src/openbexi_demo_stories.js';
 
 export async function readDemoCatalog() {
     const catalog = validateDemoCatalog(JSON.parse(await fs.readFile(path.join(projectRoot, 'demos/catalog.json'), 'utf8')),
@@ -31,22 +33,36 @@ export function buildDemoReadme(catalog, baseURL = 'https://arcazj.github.io/ope
         url.searchParams.set('demo', demo.id);
         return `[${escape(demo.title)}](${url.href})`;
     });
-    if (!resources) return [
-        '<!-- LIVE_DEMOS:START -->',
-        `**[Open the live demos](${baseURL})** — no installation required.`, '',
-        '[Browse datasets and examples](docs/demos.md#live-demos).',
-        '<!-- LIVE_DEMOS:END -->'
-    ].join('\n');
+    const url = card => new URL(card.href, baseURL).href;
+    const picture = card => `[![${escape(card.alt)}](${card.image})](${url(card)})`;
+    if (!resources) {
+        const cell = card => `${picture(card)}<br>**[${escape(card.title)}](${url(card)})**<br>${escape(card.prompt)}`;
+        const rows = [];
+        for (let i = 0; i < gallery.length; i += 2)
+            rows.push(`| ${gallery.slice(i,i+2).map(cell).join(' | ')} |`);
+        return [
+            '<!-- LIVE_DEMOS:START -->',
+            `**[Open the 3D dinosaur museum](${url(feature)})** · [All live demos](${baseURL}) · [Data and models](docs/demos.md#live-demos)`, '',
+            picture(feature), '',
+            'Select a dinosaur to inspect it. Switch to **Scientific** to compare fossil ranges, or choose **Explore freely** to browse all 224 genera.', '',
+            '## Choose a live demo', '',
+            'Click any screenshot to open that view in your browser. No installation required.', '',
+            '| Explore a timeline | Try another view |', '| :---: | :---: |', ...rows,
+            '<!-- LIVE_DEMOS:END -->'
+        ].join('\n');
+    }
     const lines = [
         '<!-- DEMO_RESOURCES:START -->', '## Live demos', '',
         'Each demo uses Timeline, Table and Split views with its own data, model and time scale. Open a link below to try it in your browser.', '',
-        '| Demo | What it shows | Resources |',
+        '| Explore freely | Guided chapters | Resources |',
         '| --- | --- | --- |'
     ];
     for (const [index, demo] of catalog.demos.entries()) {
         const files = [`[Data](../${demo.dataset})`, `[Model](../${demo.model})`];
         if (demo.reference) files.push(`[Screenshot](../${demo.reference})`);
-        lines.push(`| ${links[index]} | ${escape(demo.description)} | ${files.join(' · ')} |`);
+        const chapters = (stories[demo.id] || []).map(item =>
+            `[${escape(item.title)}](${new URL(chapterURL(demo.id, item),baseURL).href})`);
+        lines.push(`| ${links[index]}<br>${escape(demo.description)} | ${chapters.join(' · ')} | ${files.join(' · ')} |`);
     }
     lines.push('', 'Append `&view=table` or `&view=split` to a demo URL to open that view directly.', '<!-- DEMO_RESOURCES:END -->');
     return lines.join('\n');

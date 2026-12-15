@@ -1,6 +1,74 @@
 import {OB_TIMELINE} from './openbexi_timeline.js';
 import {applyTimelineShareState} from './openbexi_timeline_share.js';
 import {validateDemoCatalog} from './openbexi_timeline_model_validation.js';
+import {timelineValueToTime} from './openbexi_timeline_data_parser.js';
+import {chapterURL, stories} from './openbexi_demo_stories.js';
+
+function showChapter(workspace, demo, chapters, chapter) {
+    const index = chapters.indexOf(chapter);
+    const guide = document.createElement('nav');
+    guide.id = 'demo-story';
+    guide.setAttribute('aria-label', demo.title + ' guided tour');
+    guide.innerHTML = `
+        <div class="story-heading">
+            <label for="story-chapter"></label>
+            <select id="story-chapter" aria-label="Choose chapter"></select>
+        </div>
+        <p></p>
+        <div class="story-actions"></div>`;
+    guide.querySelector('label').textContent = demo.title + '   /   ' + (index + 1) + ' of ' + chapters.length;
+    const choice = guide.querySelector('select');
+    for (const item of chapters) {
+        const option = document.createElement('option');
+        option.textContent = item.title;
+        option.value = chapterURL(demo.id, item);
+        option.selected = item === chapter;
+        choice.append(option);
+    }
+    choice.onchange = () => location.assign(choice.value);
+    const copy = guide.querySelector('p');
+    copy.textContent = chapter.text;
+    if (chapter.source) {
+        const link = document.createElement('a');
+        link.textContent = 'Source';
+        link.href = chapter.source;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        copy.append(' ', link);
+    }
+    const link = (label, item) => {
+        const a = document.createElement('a');
+        a.href = chapterURL(demo.id, item);
+        a.textContent = label;
+        guide.querySelector('.story-actions').append(a);
+    };
+    link('Explore freely');
+    if (index) link('Previous', chapters[index - 1]);
+    const next = chapters[index + 1];
+    link(next ? 'Next →' : 'Start again', next || chapters[0]);
+    workspace.before(guide);
+    document.title = chapter.title + ' · ' + document.title;
+}
+
+function chapterState(chapter, axis, query) {
+    const [start, end] = chapter.range.map(value => timelineValueToTime(value, axis));
+    const iso = ms => new Date(ms).toISOString();
+    const state = new URLSearchParams({from:iso(start), to:iso(end), time:iso((start + end) / 2)});
+    if (chapter.filter) {
+        state.set('filter', chapter.filter);
+        state.set('filterName', chapter.title);
+    }
+    if (chapter.search) {
+        state.set('search', chapter.search);
+        state.set('searchMode', 'text');
+        state.set('results', 'only');
+    }
+    if (chapter.group) state.set('group', chapter.group);
+    if (chapter.view) state.set('view', chapter.view);
+    // An explicitly shared view takes precedence over the chapter's starting view.
+    for (const [key, value] of query) state.set(key, value);
+    return state;
+}
 
 export function getDemoLayout(workspace, toolbar) {
     const width = workspace.clientWidth || document.documentElement.clientWidth || window.innerWidth;
@@ -29,6 +97,9 @@ export async function startDemoPage() {
     const demo = catalog.demos.find(entry => entry.id === id);
     if (!demo) throw new Error('Unknown demo. Open a live demo from the README.');
     document.title = demo.title + ' — OpenBEXI Timeline';
+    const chapters = stories[id] || [];
+    const chapter = chapters.find(item => item.id === query.get('story'));
+    if (chapter) showChapter(workspace, demo, chapters, chapter);
     workspace.setAttribute('aria-label', demo.title + ' live timeline demo');
     status.textContent = 'Loading ' + demo.title + '…';
     const timeline = new OB_TIMELINE();
@@ -37,7 +108,20 @@ export async function startDemoPage() {
         datasetURL: new URL(demo.dataset, root).href, modelURL: new URL(demo.model, root).href};
     await timeline.loadModel(new URL(demo.model, root).href,
         {dataset: new URL(demo.dataset, root).href});
-    applyTimelineShareState(timeline, query);
+    if (chapter) {
+        timeline.demoContext.story = chapter.id;
+        // Curated comparisons contain only a handful of records. Keep their labels separate.
+        if (timeline.rendering.recordVisuals.enabled) {
+            Object.assign(timeline.rendering.recordVisuals, {clusterPixels:0, gap:6, stageLaneDepth:58});
+            if (chapter.id === 'museum') {
+                Object.assign(timeline.rendering.recordVisuals, {stageRows:1, width:150, height:110, stageScale:1.8});
+                Object.assign(timeline.rendering.camera, {yaw:0, pitch:.55});
+            }
+        }
+    }
+    applyTimelineShareState(timeline, chapter ? chapterState(chapter, timeline.modelDocument.dataSource?.time, query) : query);
+    if (chapter && timeline.rendering.recordVisuals.enabled &&
+        (query.has('museum') ? query.get('museum') === '1' : chapter.museum)) timeline.ob_perspective.setMode(true);
     const updateStatus = () => {
         const sessions = timeline.ob_scene[0].sessions;
         const events = (sessions.densityRecords || sessions.events).filter(event => !event.zone);

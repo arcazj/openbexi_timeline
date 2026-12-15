@@ -3,9 +3,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {parse as parseYaml} from 'yaml';
 import {createTimelineHarness, root} from './helpers/timeline-dom.mjs';
 
 const catalog = JSON.parse(await fs.readFile(path.join(root, 'demos/catalog.json'), 'utf8'));
+
+test('Collector sample has stable unique IDs, milestones and overlapping sessions', async () => {
+    const config = parseYaml(await fs.readFile(path.join(root, 'HBDS/yaml/DEMO_default.yml'), 'utf8'));
+    const source = config.sources.find(entry => entry.id === 'example_events');
+    assert.equal(source.execution.compress_sources, false, 'Replaying the example must preserve the JSON file');
+    const {events} = JSON.parse(await fs.readFile(path.join(root, 'HBDS/yaml', source.source_path, 'events.json'), 'utf8'));
+    const ids = new Set();
+    function validate(item, parent) {
+        assert.ok(item.id && !ids.has(item.id));
+        ids.add(item.id);
+        assert.equal(item.data.namespace, 'DEMO');
+        assert.ok(item.data.title && item.data.description && item.data.category && item.data.status);
+        const start = Date.parse(item.start), end = Date.parse(item.end || item.start);
+        assert.ok(end >= start);
+        if (parent) assert.ok(Date.parse(parent.start) <= start && Date.parse(parent.end) >= end);
+        for (const child of item.activities || []) validate(child,item);
+    }
+    for (const item of events) validate(item);
+    const sessions = events.filter(item => item.activities?.length);
+    assert.ok(ids.has('example-event'));
+    assert.ok(events.some(item => !item.end));
+    assert.ok(sessions.some(a => sessions.some(b => a.start < b.start && b.start < a.end)));
+});
 
 test('Every supplied dataset has one catalog entry and existing model/reference files', async () => {
     const files = (await fs.readdir(path.join(root, 'json/test-data'))).filter(file => file.endsWith('.json')).sort();

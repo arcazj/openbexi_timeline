@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createDemoServer, projectRoot} from '../tools/serve-demos.mjs';
 import {readDemoCatalog, buildDemoReadme} from '../tools/update-demo-readme.mjs';
+import {feature, gallery} from '../tools/demo-gallery.mjs';
+import {stories} from '../src/openbexi_demo_stories.js';
 
 test('Local demo links, catalog assets, scripts, styles and reference PNGs resolve over HTTP', async () => {
     const server = createDemoServer();
@@ -88,6 +90,20 @@ test('README demo links and guide resources are generated from the current catal
     const readme = await fs.readFile(path.join(projectRoot, 'README.md'), 'utf8');
     const section = readme.match(/<!-- LIVE_DEMOS:START -->[\s\S]*?<!-- LIVE_DEMOS:END -->/)?.[0];
     assert.equal(section?.replaceAll('\r\n', '\n'), buildDemoReadme(catalog));
+    const publicFiles = new Set(JSON.parse(await fs.readFile(path.join(projectRoot,'release/public-files.json'),'utf8')));
+    assert.deepEqual(Object.keys(stories).sort(), catalog.demos.map(d => d.id).sort());
+    for (const chapters of Object.values(stories)) {
+        assert.equal(new Set(chapters.map(c => c.id)).size, chapters.length);
+        assert.ok(chapters.every(c => /^[a-z0-9-]+$/.test(c.id)));
+    }
+    for (const card of [feature,...gallery]) {
+        assert.ok(publicFiles.has(card.image), card.image);
+        assert.ok(publicFiles.has(card.href.split('?')[0]), card.href);
+        assert.ok(section.includes(`(${card.image})](https://arcazj.github.io/openbexi_timeline/${card.href})`));
+        const image = await fs.readFile(path.join(projectRoot,card.image));
+        assert.equal(image.readUInt16BE(),0xffd8);
+        assert.ok(image.length < 400000, 'Keep gallery previews small');
+    }
     const guide = await fs.readFile(path.join(projectRoot, 'docs/demos.md'), 'utf8');
     const resources = guide.match(/<!-- DEMO_RESOURCES:START -->[\s\S]*?<!-- DEMO_RESOURCES:END -->/)?.[0];
     assert.equal(resources?.replaceAll('\r\n', '\n'), buildDemoReadme(catalog, undefined, {resources: true}));

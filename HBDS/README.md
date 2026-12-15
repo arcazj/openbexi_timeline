@@ -36,18 +36,24 @@ excluded from source releases.
 [`models/default.json`](models/default.json) provide a working generic example.
 
 ```yaml
-config_version: 2
+config_version: 3
 namespace: DEMO
 model: models/default.json
 enable: true
 target_path: ../../.local-private/events/DEMO/yyyy/mm/dd
 connectors: [python_api]
 sources:
-  - id: incoming
+  - id: example_events
     source_path: ../../examples/DEMO/input
     source_plugin: local
     converter_plugin: timeline_json
+    execution:
+      compress_sources: false
 ```
+
+The [Kite-1 sample](../examples/DEMO/input/events.json) follows a fictional
+island survey on September 12, 2026. The example disables source compression so
+you can inspect the original JSON after each run.
 
 Models resolve relative to the HBDS root and must be inside `HBDS/models`.
 Relative input/output paths resolve relative to their namespace YAML file.

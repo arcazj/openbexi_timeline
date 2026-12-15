@@ -445,7 +445,7 @@ class ServerTests(unittest.TestCase):
         self.assertNotIn("indexedRange", self.queries.page(PARAMS)["timelineMatch"])
 
     def test_overview_is_projected_after_matching_and_has_independent_cursors(self):
-        description = "SOC reading " * 3000
+        description = "Lab reading " * 3000
         child = event("a", data={"description": description, "group": "south"})
         self.write([event("s", activities=[child], render={"color": "green", "image": description}),
                     event("b"), event("c")])

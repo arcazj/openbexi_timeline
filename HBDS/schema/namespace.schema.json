@@ -117,6 +117,11 @@
               "overlap": {
                 "const": "skip"
               },
+              "compress_sources": {
+                "type": "boolean",
+                "default": true,
+                "description": "Allow the collector to compress local source files after processing"
+              },
               "resume_on_restart": {
                 "type": "boolean",
                 "default": false

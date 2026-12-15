@@ -11,3 +11,5 @@ sources:
   source_path: ../../examples/DEMO/input
   source_plugin: local
   converter_plugin: timeline_json
+  execution:
+    compress_sources: false

@@ -174,11 +174,11 @@ test('Predictive connected loading keeps both drag directions ready and expands 
         const cell=Math.round((from-origin)/span),overview=p.get('overview')==='1';
         requests.push({cell,overview});
         await new Promise(resolve=>setTimeout(resolve,overview?80:35));
-        const events=[{id:'s'+cell,sourceRecordKey:'s'+cell,namespace:'SOC',searchMatch:false,
+        const events=[{id:'s'+cell,sourceRecordKey:'s'+cell,namespace:'DEMO',searchMatch:false,
             start:new Date(from+span*.2).toISOString(),end:new Date(from+span*.8).toISOString(),
-            data:{title:'SOC session '+cell,status:Math.abs(cell)>3?'historical':'active'},
-            activities:[{id:'a'+cell,sourceRecordKey:'a'+cell,namespace:'SOC',searchMatch:false,
-                start:new Date(from+span*.5).toISOString(),data:{title:'SOC event '+cell}}]}];
+            data:{title:'Demo session '+cell,status:Math.abs(cell)>3?'historical':'active'},
+            activities:[{id:'a'+cell,sourceRecordKey:'a'+cell,namespace:'DEMO',searchMatch:false,
+                start:new Date(from+span*.5).toISOString(),data:{title:'Demo event '+cell}}]}];
         return route.fulfill({json:{events,timelineMatch:{version:1,navigationVersion:1,overview,searchMode:'text',
             query:'',hasCondition:false,progressive:true,revision:'one',complete:true,nextCursor:null,
             domain:{from:new Date(from).toISOString(),to:new Date(to).toISOString()}}}});

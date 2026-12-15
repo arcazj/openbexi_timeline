@@ -1,5 +1,16 @@
 # Data-driven demos
 
+Choose a chapter below to open a preset time window. Use the chapter menu to
+jump to another scene. **Explore freely** returns to the original model and all
+its records. The chapter links work on the static site without a data service.
+
+The dinosaur atlas uses **Ma** (millions of years ago). Read older dates on
+the left. Each bar represents an approximate interval from the historical
+catalog, and a point represents a single date in that catalog. Modern
+discoveries are described separately from fossil ages. See the
+[asset notes](dinosaur-assets-research.md) for the distinction between scans,
+illustrations and schematic symbols.
+
 For a timeline inside another application, try the
 [embedded satellite example](../demos/embedded-earth-orbit.html) and its
 [integration guide](embedding.md).
@@ -20,20 +31,35 @@ The file server binds to `127.0.0.1`; it does not publish the project. Change th
 
 Each demo uses Timeline, Table and Split views with its own data, model and time scale. Open a link below to try it in your browser.
 
-| Demo | What it shows | Resources |
+| Explore freely | Guided chapters | Resources |
 | --- | --- | --- |
-| [Operations sample](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset) | Sessions, milestones, source colors, and maintenance and verification windows. | [Data](../json/test-data/default-dataset.json) · [Model](../HBDS/templates/models/demos/default-dataset.json) · [Screenshot](../docs/ui/overview/default-dataset-desktop.png) |
-| [Dinosaurs](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs) | Dinosaur fossil occurrence intervals with scientific and museum views, local genus models and labeled visual fallbacks. | [Data](../json/test-data/dinausaurs.json) · [Model](../HBDS/templates/models/demos/dinausaurs.json) · [Screenshot](../docs/ui/overview/dinausaurs-desktop.png) |
-| [Satellite ephemeris](https://arcazj.github.io/openbexi_timeline/demos.html?demo=ephemeris) | Orbital visibility sessions grouped by satellite. | [Data](../json/test-data/ephemeris.json) · [Model](../HBDS/templates/models/demos/ephemeris.json) · [Screenshot](../docs/ui/overview/ephemeris-desktop.png) |
-| [JFK chronology](https://arcazj.github.io/openbexi_timeline/demos.html?demo=jfk) | A minute-scale historical chronology with highlighted reference windows. | [Data](../json/test-data/jfk.json) · [Model](../HBDS/templates/models/demos/jfk.json) · [Screenshot](../docs/ui/overview/jfk-desktop.png) |
-| [Claude Monet](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet) | Life events, painting periods, original colors, and a secondary age scale. | [Data](../json/test-data/monet.json) · [Model](../HBDS/templates/models/demos/monet.json) · [Screenshot](../docs/ui/overview/monet-desktop.png) |
-| [Religious history](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions) | BCE/CE dates, duration and event bands, and overview context. | [Data](../json/test-data/religions.json) · [Model](../HBDS/templates/models/demos/religions.json) · [Screenshot](../docs/ui/overview/religions-desktop.png) |
-| [Space exploration](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration) | A month-scale view with a yearly overview of the supplied space-history events. | [Data](../json/test-data/space_exploration.json) · [Model](../HBDS/templates/models/demos/space_exploration.json) · [Screenshot](../docs/ui/overview/space_exploration-desktop.png) |
+| [Operations sample](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset)<br>Sessions, milestones, source colors, and maintenance and verification windows. | [Find the overlap](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset&story=overlap) · [Follow a recurring task](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset&story=verify) | [Data](../json/test-data/default-dataset.json) · [Model](../HBDS/templates/models/demos/default-dataset.json) · [Screenshot](../docs/ui/overview/default-dataset-desktop.png) |
+| [Dinosaurs](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs)<br>Dinosaur fossil occurrence intervals with scientific and museum views, local genus models and labeled visual fallbacks. | [A walk through time](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=museum) · [One supercontinent](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=origins) · [A world pulling apart](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=continents) · [The age of giants](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=giants) · [Could they have met?](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=predators) · [The origins of flight](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=flight) · [The last days](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=extinction) · [Which dinosaurs survived?](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=survivors) · [From quarry to museum](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=discovery) | [Data](../json/test-data/dinausaurs.json) · [Model](../HBDS/templates/models/demos/dinausaurs.json) · [Screenshot](../docs/ui/overview/dinausaurs-desktop.png) |
+| [Satellite ephemeris](https://arcazj.github.io/openbexi_timeline/demos.html?demo=ephemeris)<br>Orbital visibility sessions grouped by satellite. | [When is a satellite visible?](https://arcazj.github.io/openbexi_timeline/demos.html?demo=ephemeris&story=passes) · [A single satellite](https://arcazj.github.io/openbexi_timeline/demos.html?demo=ephemeris&story=repeat) | [Data](../json/test-data/ephemeris.json) · [Model](../HBDS/templates/models/demos/ephemeris.json) · [Screenshot](../docs/ui/overview/ephemeris-desktop.png) |
+| [JFK chronology](https://arcazj.github.io/openbexi_timeline/demos.html?demo=jfk)<br>A minute-scale historical chronology with highlighted reference windows. | [Arrival in Dallas](https://arcazj.github.io/openbexi_timeline/demos.html?demo=jfk&story=arrival) · [One afternoon](https://arcazj.github.io/openbexi_timeline/demos.html?demo=jfk&story=afternoon) | [Data](../json/test-data/jfk.json) · [Model](../HBDS/templates/models/demos/jfk.json) · [Screenshot](../docs/ui/overview/jfk-desktop.png) |
+| [Claude Monet](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet)<br>Life events, painting periods, original colors, and a secondary age scale. | [Along the Seine](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=river) · [The garden at Giverny](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=garden) | [Data](../json/test-data/monet.json) · [Model](../HBDS/templates/models/demos/monet.json) · [Screenshot](../docs/ui/overview/monet-desktop.png) |
+| [Religious history](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions)<br>BCE/CE dates, duration and event bands, and overview context. | [Across the calendar boundary](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions&story=centuries) · [Parallel histories](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions&story=parallel) | [Data](../json/test-data/religions.json) · [Model](../HBDS/templates/models/demos/religions.json) · [Screenshot](../docs/ui/overview/religions-desktop.png) |
+| [Space exploration](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration)<br>A month-scale view with a yearly overview of the supplied space-history events. | [The race to orbit](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration&story=orbit) · [Three journeys to the Moon](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration&story=apollo) · [Beyond the Moon](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration&story=voyager) | [Data](../json/test-data/space_exploration.json) · [Model](../HBDS/templates/models/demos/space_exploration.json) · [Screenshot](../docs/ui/overview/space_exploration-desktop.png) |
 
 Append `&view=table` or `&view=split` to a demo URL to open that view directly.
 <!-- DEMO_RESOURCES:END -->
 
 ## Catalog and models
+
+### Editing a guided tour
+
+Define chapters in [the story list](../src/openbexi_demo_stories.js). Each
+chapter has a stable URL identifier, a title, a time range and a short prompt.
+Dates use UTC. Numeric ranges follow the model’s unit and direction. A chapter
+can also set a filter, search, grouping or view. To link directly to one, use
+`demos.html?demo=dinausaurs&story=extinction`. Opening the demo without a
+chapter keeps its original layout.
+
+The [gallery list](../tools/demo-gallery.mjs) pairs each screenshot with the
+link that opens it. After editing an example, run `npm run demos:screenshots`
+with Playwright Chromium installed, review the results and run
+`npm run demos:readme`. Add any new public images to the release manifest.
+The capture tool uses fresh browser contexts and blocks external requests.
 
 ### Choosing a model at startup
 
