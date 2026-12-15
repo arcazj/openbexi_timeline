@@ -8,12 +8,27 @@ try {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
+    page.on('response', response => {
+        const {pathname} = new URL(response.url());
+        const type = response.headers()['content-type'] || '';
+        if (response.status() >= 400) errors.push(`${response.status()} ${pathname}`);
+        else if (response.request().resourceType() === 'script' && !/javascript|ecmascript/i.test(type))
+            errors.push(`Unexpected script content type for ${pathname}: ${type}`);
+    });
+    page.on('requestfailed', request => {
+        if (request.failure()?.errorText !== 'net::ERR_ABORTED')
+            errors.push(`${request.failure()?.errorText} ${new URL(request.url()).pathname}`);
+    });
     await page.goto(base + '/demos.html?demo=monet');
-    await page.waitForFunction(async () => {
-        const timeline = await (await import('/src/openbexi_demo.js')).demoReady;
-        return timeline && !timeline.ob_results.pending && timeline.ob_scene[0].ob_renderer;
-    }, null, {timeout: 60_000});
+    try {
+        await page.waitForFunction(async () => {
+            const timeline = await (await import('/src/openbexi_demo.js')).demoReady;
+            return timeline && !timeline.ob_results.pending && timeline.ob_scene[0].ob_renderer;
+        }, null, {timeout: 60_000});
+    } catch (error) {
+        console.error('Installed demo did not load', [...new Set(errors)]);
+        throw error;
+    }
     assert.ok(await page.locator('canvas').count(), 'The installed app renders a timeline.');
     const websocket = await page.evaluate(base => new Promise((resolve, reject) => {
         const socket = new WebSocket(base.replace(/^http/, 'ws') + '/openbexi_timeline_ws/sessions');

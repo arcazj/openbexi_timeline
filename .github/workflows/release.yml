@@ -101,6 +101,10 @@ jobs:
         working-directory: source
       - name: Install, launch, check browser and uninstall
         shell: pwsh
+        env:
+          TMPDIR: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: ./automation/tools/test-windows-installer.ps1 -ProjectRoot ./source
       - name: Prepare Python packages, notes and complete checksums
         run: node source/tools/prepare-release-assets.mjs source
