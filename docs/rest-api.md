@@ -1,6 +1,6 @@
 # Versioned REST API
 
-The `/api/v1` API serves all seven catalog examples and durable, editable JSON datasets. It uses the same model schema as the browser. Existing `/openbexi_timeline/sessions` and SSE endpoints keep their existing routes.
+The `/api/v1` API serves all catalog examples and durable, editable JSON datasets. It uses the same model schema as the browser. Existing `/openbexi_timeline/sessions` and SSE endpoints keep their existing routes.
 
 Catalog examples are public and read-only. Clone an example to edit it. Managed datasets, their models, records, and saved filters require authentication even for reads. The first version uses a JSON repository with atomic file replacement and per-dataset locking; it does not advertise legacy MongoDB, Kafka, or HTTP connectors as writable REST repositories.
 

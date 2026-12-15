@@ -28,7 +28,7 @@ test('YAML forms preserve comments and export an edited local document',async({p
     const content='# Preserve this comment\nmodel: HBDS/templates/models/demos/monet.json\nunknown: retained\ndata_sources:\n  - namespace: earthquake # namespace comment\n    enable: true\n';
     await page.locator('#file').setInputFiles({name:'sources.yml',mimeType:'application/yaml',buffer:Buffer.from(content)});
     await expect(page.locator('#document-name')).toHaveText('sources.yml');
-    await page.getByRole('textbox',{name:'model',exact:true}).fill('HBDS/templates/models/demos/jfk.json');
+    await page.getByRole('textbox',{name:'model',exact:true}).fill('HBDS/templates/models/demos/religions.json');
     await page.getByRole('tab',{name:'Advanced text'}).click();
     await expect(page.locator('#raw')).toHaveValue(/# Preserve this comment/);await expect(page.locator('#raw')).toHaveValue(/unknown: retained/);await expect(page.locator('#raw')).toHaveValue(/# namespace comment/);
     const downloadPromise=page.waitForEvent('download');await page.getByRole('button',{name:'Export',exact:true}).click();const download=await downloadPromise;expect(download.suggestedFilename()).toBe('sources.yml');
@@ -116,15 +116,15 @@ test('Server document CRUD uses conditional writes and retains a draft on confli
 test('A delayed document open cannot replace a newer selection or edits',async({page})=>{
     await page.goto('/openbexi_timeline_model.html?model=HBDS/templates/models/demos/monet.json');await ready(page);
     let release;
-    await page.route('**/HBDS/templates/models/demos/jfk.json',async route=>{await new Promise(resolve=>{release=resolve;});await route.continue();});
+    await page.route('**/HBDS/templates/models/demos/religions.json',async route=>{await new Promise(resolve=>{release=resolve;});await route.continue();});
     const complete=async()=>{
-        const finished=page.waitForEvent('requestfinished',{predicate:request=>request.url().endsWith('/HBDS/templates/models/demos/jfk.json')});
+        const finished=page.waitForEvent('requestfinished',{predicate:request=>request.url().endsWith('/HBDS/templates/models/demos/religions.json')});
         release();await finished;await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     };
-    await page.locator('#documents').selectOption('demo:jfk');await expect.poll(()=>typeof release).toBe('function');
+    await page.locator('#documents').selectOption('demo:religions');await expect.poll(()=>typeof release).toBe('function');
     await page.locator('#documents').selectOption('demo:ephemeris');await expect(page.locator('#document-name')).toHaveText('HBDS/templates/models/demos/ephemeris.json');
     await complete();await expect(page.locator('#document-name')).toHaveText('HBDS/templates/models/demos/ephemeris.json');
-    release=undefined;await page.locator('#documents').selectOption('demo:jfk');await expect.poll(()=>typeof release).toBe('function');
+    release=undefined;await page.locator('#documents').selectOption('demo:religions');await expect.poll(()=>typeof release).toBe('function');
     await page.getByRole('textbox',{name:'params.0.title',exact:true}).fill('Keep these edits');
     await complete();await expect(page.getByRole('textbox',{name:'params.0.title',exact:true})).toHaveValue('Keep these edits');await expect(page.locator('#dirty')).toHaveText('Unsaved changes');
 });

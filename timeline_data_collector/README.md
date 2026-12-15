@@ -232,7 +232,7 @@ from event timestamps: a day with no events is not necessarily a collection gap.
 `HBDS/workspace.json` serves committed earthquake/volcano samples using **NONE**.
 `HBDS/GEO_Workspace.json` acquires live data into separate `/data/earthquake` and
 `/data/volcano` targets. Both preserve the separate namespaces, All view,
-namespace buttons, and `by_namespace` grouping. The seven catalog demos remain
+namespace buttons, and `by_namespace` grouping. The catalog demos remain
 independent of ingestion.
 
 A version 3 namespace owns a list of source instances. For example, a local

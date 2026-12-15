@@ -1,7 +1,7 @@
 {
   "version": "2.9.8",
   "status": "passed",
-  "verifiedAt": "2026-12-15T17:56:17+00:00",
+  "verifiedAt": "2026-12-15T20:43:20+00:00",
   "scope": "Local checks for the 2.9.8 source distribution. Installer and hosted verification run separately in GitHub Actions.",
   "environment": {
     "local": "Windows x64",
@@ -11,8 +11,8 @@
   },
   "tests": {
     "javascript": {
-      "total": 510,
-      "passed": 510,
+      "total": 508,
+      "passed": 508,
       "failed": 0,
       "skipped": 0
     },
@@ -37,17 +37,17 @@
       "skipped": 0
     },
     "guidedTours": {
-      "total": 18,
-      "passed": 18,
+      "total": 20,
+      "passed": 20,
       "failed": 0,
       "skipped": 0,
       "browser": "Chromium",
-      "datasets": 7,
-      "chapters": 22
+      "datasets": 6,
+      "chapters": 23
     },
     "staticSite": {
-      "total": 16,
-      "passed": 16,
+      "total": 14,
+      "passed": 14,
       "failed": 0,
       "skipped": 0,
       "browser": "Chromium",
@@ -56,17 +56,34 @@
         800
       ]
     },
-    "demoReplay": {
-      "runs": 2,
-      "preservedIds": 15,
-      "sourceUnchanged": true
-    },
     "publicConfiguration": {
-      "approvedFiles": 123,
+      "approvedFiles": 121,
       "status": "passed"
     },
     "readmeAndSchemas": {
       "status": "passed"
+    },
+    "gallery": {
+      "cards": 8,
+      "checkedLocalLinks": 8,
+      "dinosaurGenera": 224,
+      "monetPaintings": 15,
+      "monetLifeEvents": 20,
+      "phoneViewport": [
+        390,
+        844
+      ]
+    },
+    "screenshotComparisons": {
+      "browser": "Chromium",
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "widths": [
+        1440,
+        800
+      ]
     }
   }
 }

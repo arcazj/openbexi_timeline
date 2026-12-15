@@ -125,7 +125,16 @@ jobs:
             source/dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
+      # A moved tag can already have public downloads. Keep those available
+      # while the replacement artifact is inspected. The publisher only
+      # uploads to drafts and rejects mismatched published assets.
       - name: Publish complete verified release
+        if: github.event_name == 'workflow_dispatch' || github.event.created
         env:
           GH_TOKEN: ${{ github.token }}
         run: node automation/tools/publish-release.mjs source
+      - name: Report replacement build for a moved tag
+        if: github.event_name == 'push' && !github.event.created
+        shell: pwsh
+        run: |
+          "Replacement files for $env:RELEASE_TAG are available in the workflow artifact for review. Public downloads are unchanged." >> $env:GITHUB_STEP_SUMMARY

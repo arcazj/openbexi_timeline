@@ -74,7 +74,7 @@
           },
           {
             "file": "demos/catalog.json",
-            "sha256": "30858e452b12b05ffbcde8a545b7b6d22f0b6fd6c80e8a5633a31b5f8f6cfc89"
+            "sha256": "9a9414daee5bb11816eadb37a8ef8ff2c89f142f5efb57af8770796c09718e57"
           },
           {
             "file": "docs/design/2.9/build-artifacts.mjs",

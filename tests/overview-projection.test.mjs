@@ -281,7 +281,7 @@ test('The visible-range highlight follows band panning and the actual Split view
     try {
         const {OB_TIMELINE} = await harness.importModule('src/openbexi_timeline.js');
         const timeline = new OB_TIMELINE();
-        await timeline.loadModel('HBDS/templates/models/demos/jfk.json', {dataset: 'json/test-data/jfk.json'});
+        await timeline.loadModel('tests/fixtures/focus.json', {dataset: 'tests/fixtures/schedule.json'});
         const scene = timeline.ob_scene[0];
         const main = scene.bands.find(band => !isOverview(band));
         const overview = scene.bands.find(isOverview);

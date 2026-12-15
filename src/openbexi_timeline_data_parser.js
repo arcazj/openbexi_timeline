@@ -121,7 +121,7 @@ export function parseTimelineData(text, source = {}, normalized) {
             if (record.end !== undefined) data.endValue = record.end;
         }
         // Retain source metadata for local descriptions without loading remote images.
-        for (const key of ["kind", "type", "sessionType", "eventType", "parentSessionId", "link", "image", "lateststart", "earliestend"]) {
+        for (const key of ["kind", "type", "sessionType", "eventType", "parentSessionId", "link", "image", "artwork", "location", "collection", "lateststart", "earliestend"]) {
             if (record[key] !== undefined) data[key] = record[key];
         }
         const duration = source.format !== "simile-xml" || record.isduration === "true";

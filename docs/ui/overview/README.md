@@ -15,7 +15,6 @@ Earlier `../v2/` and `../progressive/` images record earlier checkpoints.
 | Operations sample | [View](default-dataset-desktop.png) | [View](default-dataset-narrow.png) |
 | Dinosaur occurrence intervals (Ma) | [View](dinausaurs-desktop.png) | [View](dinausaurs-narrow.png) |
 | Satellite ephemeris | [View](ephemeris-desktop.png) | [View](ephemeris-narrow.png) |
-| JFK chronology | [View](jfk-desktop.png) | [View](jfk-narrow.png) |
 | Claude Monet | [View](monet-desktop.png) | [View](monet-narrow.png) |
 | Religious history (BCE/CE) | [View](religions-desktop.png) | [View](religions-narrow.png) |
 | Space exploration | [View](space_exploration-desktop.png) | [View](space_exploration-narrow.png) |

@@ -13,14 +13,14 @@ test('Historical ticks align to actual BCE/CE calendar years with a finer focuse
 
 test('Nested focus ticks keep month context, local hours, and half-hours without duplicate dates', () => {
     const band = {dateFormat: 'HH:mm', ticks: {unit: 'MONTH', step: 1, format: 'yyyy-MM'}, focus: [
-        {from: '1963-11-22T15:00:00Z', to: '1963-11-23T06:00:00Z', ticks: {unit: 'HOUR', step: 1}},
-        {from: '1963-11-22T18:00:00Z', to: '1963-11-22T19:00:00Z', ticks: {unit: 'MINUTE', step: 30}}
+        {from: '2025-11-22T15:00:00Z', to: '2025-11-23T06:00:00Z', ticks: {unit: 'HOUR', step: 1}},
+        {from: '2025-11-22T18:00:00Z', to: '2025-11-22T19:00:00Z', ticks: {unit: 'MINUTE', step: 30}}
     ]};
-    const ticks = bandTicks(band, Date.parse('1963-08-15T06:00:00Z'), Date.parse('1963-11-23T06:00:00Z'), -360);
+    const ticks = bandTicks(band, Date.parse('2025-08-15T06:00:00Z'), Date.parse('2025-11-23T06:00:00Z'), -360);
     assert.equal(new Set(ticks.map(tick => tick.time)).size, ticks.length);
-    assert.equal(ticks.find(tick => tick.time === Date.parse('1963-09-01T06:00:00Z'))?.format, 'yyyy-MM');
-    assert.equal(ticks.find(tick => tick.time === Date.parse('1963-11-22T18:30:00Z'))?.format, 'HH:mm');
-    assert.ok(!ticks.some(tick => tick.time === Date.parse('1963-11-22T19:30:00Z')));
+    assert.equal(ticks.find(tick => tick.time === Date.parse('2025-09-01T06:00:00Z'))?.format, 'yyyy-MM');
+    assert.equal(ticks.find(tick => tick.time === Date.parse('2025-11-22T18:30:00Z'))?.format, 'HH:mm');
+    assert.ok(!ticks.some(tick => tick.time === Date.parse('2025-11-22T19:30:00Z')));
 });
 
 test('Tick counts stay bounded when navigating far outside a detailed focus', () => {

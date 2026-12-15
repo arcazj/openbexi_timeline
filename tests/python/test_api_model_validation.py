@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class ModelValidation(unittest.TestCase):
     def model(self, name):
+        if name == 'workshop':
+            return json.loads((ROOT / 'tests/fixtures/focus.json').read_text(encoding='utf-8'))
         return json.loads((ROOT / 'HBDS/templates/models/demos' / (name + '.json')).read_text(encoding='utf-8'))
 
     def test_every_catalog_model_is_accepted_without_mutation(self):
@@ -39,8 +41,8 @@ class ModelValidation(unittest.TestCase):
             ('dinausaurs', ('params', 0, 'date'), 1e300),
             ('religions', ('params', 0, 'date'), '999999'),
             ('religions', ('bands', 0, 'range', 'to'), '-002000-01-01T00:00:00Z'),
-            ('jfk', ('bands', 1, 'focus', 1, 'to'), 'invalid'),
-            ('jfk', ('bands', 1, 'focus', 1, 'ticks', 'unit'), 'NUMERIC'),
+            ('workshop', ('bands', 1, 'focus', 1, 'to'), 'invalid'),
+            ('workshop', ('bands', 1, 'focus', 1, 'ticks', 'unit'), 'NUMERIC'),
             ('dinausaurs', ('bands', 0, 'ticks', 'unit'), 'YEAR'),
             ('dinausaurs', ('bands', 0, 'tickMinutes'), 10),
             ('default-dataset', ('bands', 0, 'ticks'), dict(unit='MINUTE', step=10)),
@@ -50,8 +52,8 @@ class ModelValidation(unittest.TestCase):
             ('default-dataset', ('bands', 0, 'height'), '101%'),
             ('dinausaurs', ('bands', 0, 'secondaryScale'), dict(format='elapsedYears', origin='1900', step=10)),
             ('monet', ('bands', 0, 'secondaryScale', 'origin'), 'invalid'),
-            ('jfk', ('dataSource', 'zones', 0, 'end'), 'invalid'),
-            ('jfk', ('dataSource', 'zones', 0, 'end'), '1963-11-22T18:00:00Z'),
+            ('workshop', ('dataSource', 'zones', 0, 'end'), 'invalid'),
+            ('workshop', ('dataSource', 'zones', 0, 'end'), '2025-11-22T18:00:00Z'),
         ]
         validator = Models(ROOT)
         for name, path, value in cases:

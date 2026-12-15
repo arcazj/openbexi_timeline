@@ -78,6 +78,8 @@ export function buildTimelineShareURL(timeline, {baseURL, demoId} = {}) {
     const story = timeline.demoContext?.story;
     if (typeof story === 'string' && publicId.test(story) && demo.id === timeline.demoContext.id) {
         page.searchParams.set('story', story);
+    }
+    if (demo.id === timeline.demoContext.id && timeline.rendering?.recordVisuals?.enabled) {
         page.searchParams.set('museum', timeline.ob_scene?.[0]?.ob_camera_type === 'Perspective' ? '1' : '0');
     }
     for (const [key, value] of Object.entries(captureTimelineViewState(timeline))) page.searchParams.set(key, value);

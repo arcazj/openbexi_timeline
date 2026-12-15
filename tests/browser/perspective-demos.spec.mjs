@@ -7,7 +7,7 @@ async function ready(page) {
     await expect.poll(()=>page.evaluate(async requested=>{
         const t=await(await import('/src/openbexi_demo.js')).demoReady,s=t.ob_scene[0],v=t.ob_viewport;
         const width=t.layoutHost.clientWidth-(v.panelOpen && !v.overlay?v.sideWidth:0);
-        return t.layoutHost.clientWidth===requested.width && t.layoutHost.clientHeight===requested.height &&
+        return t.layoutHost.clientWidth===requested.width && t.layoutHost.clientHeight + t.layoutHost.offsetTop === requested.height &&
             !t.ob_results.pending && !t.ob_results.focusAnimation && !t.ob_results.resizeQueued &&
             t.width===width && t.height===t.layoutHost.clientHeight && s.width===v.plotWidth &&
             s.ob_camera.type===s.ob_camera_type+'Camera' &&
@@ -51,9 +51,9 @@ async function pixels(page,baseline=false) {
     },baseline);
 }
 
-for(const [demo,count] of [['monet',27],['dinausaurs',224]])test(`${demo}: reference 3D preset, metallic surfaces, saved preferences and responsive framing`,async({page},info)=>{
+for(const [demo,count] of [['monet',35],['dinausaurs',224]])test(`${demo}: reference 3D preset, metallic surfaces, saved preferences and responsive framing`,async({page},info)=>{
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
-    await page.goto('/demos.html?demo='+demo);await ready(page);
+    await page.goto('/demos.html?demo='+demo+(demo==='dinausaurs'?'&museum=0':''));await ready(page);
     const original=await inspect(page);expect(original.mode).toBe('Orthographic');expect(original.count).toBe(count);
     const originalPixels=await pixels(page);
     await togglePerspective(page);

@@ -5,10 +5,8 @@ with a detail band, a docked overview, field mappings, a reference window, and
 every current rendering default. It uses the bundled operations sample and opens
 at `2026-09-12T12:30:00Z`, within that sample's date range.
 
-The template was assembled from all 14 JSON models in the local `models/` tree:
-seven provider models (including five deployment-local files) and seven demo
-models. The legacy test fixture was also checked. Deployment-specific names,
-colors, dates, endpoints, and credentials are not copied into the template.
+The public template uses the same model format as the six catalog demos.
+It contains example data and rendering defaults suitable for sharing.
 The contracts are [demo-model.schema.json](../schemas/demo-model.schema.json),
 [legacy-model.schema.json](../schemas/legacy-model.schema.json), and the
 [rendering defaults](../src/openbexi_timeline_rendering.js).
@@ -37,15 +35,15 @@ Nested requirements apply only when their containing object is present.
 | `params[].name` | Required nonempty string | Timeline instance identifier; all models. |
 | `params[].title` | Optional string | Visible report title; all models. |
 | `params[].date` | Required string or number | Initial calendar instant, or numeric axis value; calendar demos and dinosaurs. |
-| `params[].timeZone`, `timeZoneLabel` | Optional strings | Time-zone setting and display label; all models, JFK and dinosaurs. |
-| `params[].displayOffsetMinutes` | Optional number | Fixed display offset; JFK. Zero in the UTC template. |
+| `params[].timeZone`, `timeZoneLabel` | Optional strings | Time-zone setting and display label; all models, including dinosaurs. |
+| `params[].displayOffsetMinutes` | Optional number | Fixed display offset in minutes. The UTC template uses zero. |
 | `params[].top`, `left` | Optional numbers | Position for custom geometry; all models. |
 | `params[].width`, `height` | Required positive numbers | Geometry in pixels; all models. |
 | `params[].fullWindow` | Optional boolean; schema default `true` | Fill available space; regular and demo models. |
 | `params[].fontSize`, `fontFamily`, `fontStyle`, `fontWeight` | Optional positive number, string, enum, string/number | Timeline typography; existing models and published schema. |
 | `params[].data` | Optional string | Provider URL for legacy models; empty for the file-backed template. |
 | `params[].overview`, `dockOverview`, `showCurrentTime` | Optional booleans | Overview layout and current-time display; demo models. |
-| `params[].overviewHeightRatio` | Optional number between 0 and 1 | Overview share; JFK, Monet, religions and dinosaurs. |
+| `params[].overviewHeightRatio` | Optional number between 0 and 1 | Overview share; Monet, religions and dinosaurs. |
 | `params[].dateAxisMode` | Optional `shared` or `per-band`; default `shared` | Published date-axis setting. |
 | `params[].camera` | Optional `Orthographic` or `Perspective` | Model preview camera; published schema. Ordinary page startup uses 2D. |
 | `dataSource` | Required object in file-backed models | File loading configuration; absent in provider models. |
@@ -54,8 +52,8 @@ Nested requirements apply only when their containing object is present.
 | `dataSource.recordsPath` | Optional property path | `records` in the operations snapshot; parser default is `events`. |
 | `dataSource.fields` | Optional object | Record mapping; ephemeris and the published schema. |
 | `dataSource.fields.id`, `title`, `description`, `namespace`, `color` | Optional path string or ordered array of paths | Template makes parser fallback paths explicit. Start/end retain their existing record fields. |
-| `dataSource.iconColors` | Optional map from icon string to color string | JFK and Monet; empty until an icon mapping is needed. |
-| `dataSource.zones` | Optional array | Highlighted reference intervals; JFK. Template adds one sample window. |
+| `dataSource.iconColors` | Optional map from icon string to color string | Monet; empty until an icon mapping is needed. |
+| `dataSource.zones` | Optional array | Highlighted reference intervals in the dinosaur atlas. Template adds one sample window. |
 | `dataSource.zones[].start`, `end`, `title` | Required time values and string | Window boundaries and label. |
 | `dataSource.zones[].id`, `color`, `opacity` | Optional string/number, string, number from 0 to 1 | Window identity and styling. |
 | `dataSource.zones[].render` | Optional object | Window-specific presentation. |
@@ -67,7 +65,7 @@ Nested requirements apply only when their containing object is present.
 | `bands[].fontSize`, `fontFamily`, `fontStyle`, `fontWeight` | Optional positive number, string, enum, string/number | Band typography; demos and schema. |
 | `bands[].model[].sortBy` | Required `NONE` when a sorting entry is present | Existing strict demo contract. This nested array is not a separate UI model document. |
 | `bands[].range`, `context` | Optional objects with required `from`/`to` | Visible range and wider context; operations and historical demos. `context` requires `range`. |
-| `bands[].focus` | Optional object or nonempty array | Magnified ranges; operations, JFK and religions. Requires `range`. |
+| `bands[].focus` | Optional object or nonempty array | Magnified ranges; operations and religions. Requires `range`. |
 | `bands[].focus.from`, `to`, `magnification` | Required time values and number at least 1 | Focus boundaries and scale multiplier. |
 | `bands[].ticks`, `bands[].focus.ticks` | Optional objects | Explicit ticks; historical demos. Required `unit` and positive `step`, optional `format`. |
 | `bands[].tickMinutes`, `bands[].focus.tickMinutes` | Optional positive numbers | Calendar minute tick alternative; operations. Do not combine with `ticks` in the same object. |

@@ -9,7 +9,9 @@ async function load(demo = 'default-dataset') {
     const {syncOverviewPanel} = await harness.importModule('src/openbexi_timeline_overview_panel.js');
     harness.window.innerWidth=1200;harness.window.innerHeight=768;
     const timeline = new OB_TIMELINE();
-    await timeline.loadModel('HBDS/templates/models/demos/' + demo + '.json', {dataset: 'json/test-data/' + demo + '.json', width: 1200, height: 640});
+    const [model, dataset] = demo === 'workshop' ? ['tests/fixtures/focus.json', 'tests/fixtures/schedule.json'] :
+        ['HBDS/templates/models/demos/' + demo + '.json', 'json/test-data/' + demo + '.json'];
+    await timeline.loadModel(model, {dataset, width: 1200, height: 640});
     return {...harness, timeline, sync: () => syncOverviewPanel(timeline, 0)};
 }
 
@@ -155,7 +157,7 @@ test('Unexpected Overview capture loss restores a drag and the next click works'
 });
 
 test('Panning retains overview events, zones and windows while updating actual axis coordinates', async () => {
-    for (const demo of ['default-dataset', 'dinausaurs', 'jfk']) {
+    for (const demo of ['default-dataset', 'dinausaurs', 'workshop']) {
         const harness = await load(demo);
         try {
             const {timeline, sync} = harness;
@@ -239,7 +241,7 @@ test('Overview content refreshes for edits, changed topology, rebuilt arrays and
 });
 
 test('All enabled overviews remain bounded beside paginated detail, including models without a dock preference',async()=>{
-    for(const demo of ['space_exploration','monet','jfk','religions']) {
+    for(const demo of ['space_exploration','monet','workshop','religions']) {
         const h=await load(demo);
         try {
             const t=h.timeline,v=t.ob_viewport;h.sync();
@@ -330,8 +332,8 @@ test('Religions keeps Judaism and Christianity in their own bands and overviews 
     } finally { harness.close(); }
 });
 
-test('JFK docked overview combines monthly context with magnified local time and the actual visible time window', async () => {
-    const harness = await load('jfk');
+test('Docked overview combines monthly context with magnified local time and the actual visible time window', async () => {
+    const harness = await load('workshop');
     try {
         const {timeline, sync} = harness;
         sync();
@@ -357,8 +359,8 @@ test('JFK docked overview combines monthly context with magnified local time and
         }
 
         const window = svg.querySelector('[data-overview-window="ob_band_main"]');
-        const start = pixel('1963-11-22T18:00:00Z');
-        const end = pixel('1963-11-22T20:00:00Z');
+        const start = pixel('2025-11-22T18:00:00Z');
+        const end = pixel('2025-11-22T20:00:00Z');
         assert.ok(Math.abs(Number(window.getAttribute('x')) - (scene.width / 2 + mesh.position.x + start)) < 1e-8);
         assert.ok(Math.abs(Number(window.getAttribute('width')) - Math.max(2,end - start)) < 1e-8,
             'The selection represents the actual two-hour main range through the magnified overview');
@@ -381,8 +383,8 @@ test('Monet has uniform historical scales, an anniversary age strip, and a compa
         const byTitle = title => activities.find(activity => activity.data.title === title);
         const pixel = (band, time) => timeline.dateToBandPixelOffSet(0, band, time);
         const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-8, message);
-        assert.equal(timeline.staticData.events.length, 27);
-        assert.equal(activities.length, 27, 'All source records remain in the navigable context');
+        assert.equal(timeline.staticData.events.length, 35);
+        assert.equal(activities.length, 35, 'All source records remain in the navigable context');
         assert.ok(parseFloat(timeline.ob_timeline_header.style.height) >= 108, 'Results controls receive their own toolbar row');
         assert.equal(main.timeScale.from, Date.parse('1824-01-01'));
         assert.equal(main.timeScale.to, Date.parse('1916-01-01'));
@@ -424,7 +426,7 @@ test('Monet has uniform historical scales, an anniversary age strip, and a compa
         const panel = timeline.ob_timeline_panel.querySelector('.ob_docked_overview');
         const svg = panel.querySelector('svg');
         assert.equal(svg.querySelector('[data-overview-heading]'), null, 'The reference overview has no added title or record count');
-        assert.equal(svg.querySelectorAll('[data-event-id]').length, 27);
+        assert.equal(svg.querySelectorAll('[data-event-id]').length, 35);
         assert.equal(svg.querySelectorAll('[data-overview-handle]').length, 2);
         const selection = svg.querySelector('[data-overview-window="ob_band_life"]');
         near(Number(selection.getAttribute('width')), pixel(overview, main.range.to) - pixel(overview, main.range.from),
@@ -442,6 +444,20 @@ test('Monet has uniform historical scales, an anniversary age strip, and a compa
         assert.ok(overviewTicks.includes('1825') && overviewTicks.includes('1920'));
         assert.ok(overviewTicks.includes('1850') && overviewTicks.includes('1855'), 'Overview uses five-year calendar ticks');
         timeline.ob_views.setMode('table');
-        assert.equal(allTableRows(timeline.ob_views).length, 27);
+        assert.equal(allTableRows(timeline.ob_views).length, 35);
+    } finally { harness.close(); }
+});
+
+test('Short overviews retain usable SVG tracks and handles', async () => {
+    const harness = await load('monet');
+    try {
+        const {timeline, sync} = harness;
+        timeline.ob_viewport.overviewHeight = 49;
+        sync();
+        const svg = timeline.ob_timeline_panel.querySelector('.ob_docked_overview svg');
+        const handles = svg.querySelectorAll('[data-overview-handle]');
+        assert.equal(handles.length, 2);
+        for (const handle of handles) assert.ok(Number(handle.getAttribute('height')) > 0);
+        for (const rect of svg.querySelectorAll('rect')) assert.ok(Number(rect.getAttribute('height')) >= 0);
     } finally { harness.close(); }
 });

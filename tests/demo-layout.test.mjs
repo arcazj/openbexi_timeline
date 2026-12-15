@@ -56,7 +56,12 @@ for (const demo of catalog.demos) test(demo.id + ': bounded responsive views ret
         assert.equal(t.ob_timeline_panel.parentElement,document.getElementById('demo-timeline-slot'));
         assert.equal(t.ob_timeline_right_panel.parentElement,document.getElementById('demo-side-slot'));
         assert.equal(window.getComputedStyle(document.body).overflow,'hidden');
-        assert.equal(document.body.firstElementChild,workspace);
+        if (demo.id === 'monet') {
+            const paintings = document.getElementById('monet-gallery');
+            assert.equal(document.body.firstElementChild, paintings);
+            assert.equal(paintings.nextElementSibling, workspace);
+            assert.equal(paintings.querySelectorAll('.monet-print').length, 15);
+        } else assert.equal(document.body.firstElementChild, workspace);
         assert.equal(document.getElementById('demo-status').dataset.state,'ready');
         assert.equal(t.ob_timeline_panel_resizer.hidden,true);
         assert.equal(t.ob_timeline_header.onmousedown,null);

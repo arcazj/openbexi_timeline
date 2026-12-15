@@ -82,7 +82,16 @@ try {
             if(await overview.isVisible()) {
                 await overview.hover();await page.mouse.wheel(0,-100);await page.mouse.wheel(0,100);await settled(page);
             }
-            await activate(page,page.getByAltText('2D or 3D view',{exact:true}));await settled(page);
+            const toggle = async () => {
+                await activate(page,page.getByAltText('2D or 3D view',{exact:true}));
+                await settled(page);
+            };
+            if (demo.id === 'dinausaurs') {
+                assert.equal(initial.camera, 'PerspectiveCamera');
+                if ((await state(page)).camera === 'PerspectiveCamera') await toggle();
+                assert.equal((await state(page)).camera, 'OrthographicCamera');
+            }
+            await toggle();
             assert.equal((await state(page)).camera,'PerspectiveCamera');
             if(option('--screenshots')) {
                 await fs.mkdir(option('--screenshots'),{recursive:true});

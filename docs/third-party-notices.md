@@ -74,6 +74,12 @@ the Python standard library through the collector; no JAR is included.
 Build and runtime manifests record artifact checksums. The Inno Setup compiler and test MQTT
 broker are build tools and are not included in the installer.
 
+## Claude Monet paintings
+
+The illustrated timeline includes 15 public domain artworks by Claude Monet.
+[Artwork credits](monet.md) lists the collections, sources and rights statements
+for the local images and their smaller previews.
+
 ## Dinosaur visual assets
 
 The local `icon/dinosaurs/manifest.json` records the source, creator, license,

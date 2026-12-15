@@ -100,6 +100,7 @@ export function renderDescriptor(t,index,record,{status='',retry}={}) {
     const data=record?.data || {};
     details.append(element('h2',firstValue(record?.title,data.title) || 'Record details'));
     t.recordVisuals?.decorateDescriptor(details,record);
+    t.demoContext?.decorateDescriptor?.(details,record);
     const summary=element('dl',undefined,'ob_descriptor_summary');
     const namespace=firstValue(record?.namespace,data.namespace);
     for(const [label,value] of [

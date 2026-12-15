@@ -17,7 +17,7 @@ async function settle(page) {
     await expect.poll(()=>page.evaluate(async requested=>{
         const t=await(await import('/src/openbexi_demo.js')).demoReady,v=t.ob_viewport;
         const width=t.layoutHost.clientWidth-(v.panelOpen && !v.overlay?v.sideWidth:0);
-        return t.layoutHost.clientWidth===requested.width && t.layoutHost.clientHeight===requested.height &&
+        return t.layoutHost.clientWidth===requested.width && t.layoutHost.clientHeight + t.layoutHost.offsetTop === requested.height &&
             !t.ob_results.pending && t.width===width && t.height===t.layoutHost.clientHeight;
     },page.viewportSize())).toBe(true);
 }
@@ -42,7 +42,7 @@ async function inspect(page) {
         const scene = timeline.ob_scene[0];
         const renderer = scene.ob_renderer;
         return {
-            width: timeline.width, height: timeline.height,
+            width: timeline.width, height: timeline.height, top: timeline.layoutHost.offsetTop,
             records: timeline.staticData.events.filter(event => !event.zone).length,
             drawCalls: renderer.info.render.calls,
             webgl: renderer.getContext() instanceof WebGL2RenderingContext,
@@ -75,7 +75,7 @@ for (const demo of catalog.demos) test(`${demo.id}: rendering, overview, panels,
     expect(initial.webgl, 'The real Chromium WebGL2 renderer is active').toBe(true);
     expect(initial.drawCalls, 'The WebGL scene draws geometry').toBeGreaterThan(0);
     expect(initial.width).toBe(page.viewportSize().width);
-    expect(initial.height).toBe(page.viewportSize().height);
+    expect(initial.top + initial.height).toBe(page.viewportSize().height);
     expect(await page.locator('.ob_paged_frame').evaluate(e=>getComputedStyle(e).overflow)).toBe('hidden');
     expect(initial.regions.slice(0, 3).every(region => region.focusable)).toBe(true);
     const axisGaps = await page.locator('.ob_docked_overview [data-overview-axis]').evaluateAll(axes => axes.flatMap(axis => {
@@ -88,7 +88,7 @@ for (const demo of catalog.demos) test(`${demo.id}: rendering, overview, panels,
     const sideSlot = page.locator('#demo-side-slot');
     const timelineBox = await timelineSlot.locator('.ob_timeline_panel').boundingBox();
     expect(timelineBox.x).toBe(0);
-    expect(timelineBox.y).toBe(0);
+    expect(Math.abs(timelineBox.y - initial.top)).toBeLessThan(1);
     expect(timelineBox.width).toBe(initial.width);
     await expect(page).toHaveScreenshot(`${demo.id}-timeline.png`, {animations: 'disabled'});
     if (process.env.DEMO_CAPTURE_DIR) {

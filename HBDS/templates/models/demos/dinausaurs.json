@@ -37,19 +37,19 @@
   "rendering": {
     "recordVisuals": {
       "enabled":true,
-      "presentation3D":"stage","stageLaneDepth":70,"stageSurfaceOpacity":0.5,"stageRows":3,"stageScale":1.5,
+      "presentation3D":"stage","stageLaneDepth":75,"stageSurfaceOpacity":0.5,"stageRows":3,"stageScale":1.6,
       "manifest":"icon/dinosaurs/manifest.json",
       "keyField":"data.title",
       "fallbackImage":"icon/dinosaurs/unavailable.svg",
       "rotation":[0,1.5707963267948966,0],
       "width":148,"height":94,"gap":14,"depth":70,
       "maxModels":16,"minimumModelPixels":48,"bandOpacity":0,
-      "clusterPixels":170,"selectedScale":1.55,"selectedLift":95,"transitionMs":280,
+      "clusterPixels":230,"selectedScale":1.55,"selectedLift":95,"transitionMs":280,
       "label2D":"Scientific","label3D":"Museum"
     },
     "theme":{"sceneBackground":"#fafbf7","headerBackground":"#f8faf7","panelBackground":"#fafbf7","panelText":"#284a3d"},
     "axis":{"background":"#f3f6f0","textColor":"#416b58","separatorColor":"#d3ded4","scaleHeaderColor":"#edf3eb","scaleHeaderText":"#345c49","targetTickPixels":110},
-    "camera":{"yaw":-0.4,"pitch":0.85,"fieldOfView":45,"ambientIntensity":1.15,"directionalIntensity":2},
+    "camera":{"yaw":-0.36,"pitch":0.66,"fieldOfView":45,"ambientIntensity":1.15,"directionalIntensity":2},
     "activity":{"laneOpacity":0.025,"shadowOpacity":0.05,"labelMinWidth":100,"labelMaxWidth":190},
     "interaction":{"autoScale":false}
   },

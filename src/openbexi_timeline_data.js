@@ -158,6 +158,10 @@ export function layoutStaticSessions(timeline, sceneIndex) {
         if(visualConfiguration?.enabled && visualConfiguration.clusterPixels>0 && !timeline.ob_measureLayout) {
             const results=timeline.ob_results;
             const protectedKeys=new Set([...(results?.explorer?.expanded || []),results?.selectedKey]);
+            const highlights = timeline.demoContext?.highlights;
+            if (highlights) for (const event of orderedEvents) {
+                if (highlights.has(event.data?.title)) protectedKeys.add(recordKey(event));
+            }
             orderedEvents=clusterVisualRecords(orderedEvents.filter(event=>event.zone ||
                 ((!band.filter || field(event,band.filter.field)===band.filter.equals) &&
                 (band.eventKind!=='duration' || event.end) && (band.eventKind!=='event' || !event.end) &&

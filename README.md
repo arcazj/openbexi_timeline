@@ -7,21 +7,17 @@ timeline. Switch between a timeline, a sortable table and a split view of both.
 **2.9.8** · [Release notes](docs/release-2.9.8.md) · [Downloads](#downloads) · [Quick start](#quick-start)
 
 <!-- LIVE_DEMOS:START -->
-**[Open the 3D dinosaur museum](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=museum)** · [All live demos](https://arcazj.github.io/openbexi_timeline/) · [Data and models](docs/demos.md#live-demos)
-
-[![Four dinosaur models arranged by age in the 3D museum](docs/ui/gallery/museum.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=museum)
-
-Select a dinosaur to inspect it. Switch to **Scientific** to compare fossil ranges, or choose **Explore freely** to browse all 224 genera.
-
 ## Choose a live demo
+
+[All live demos](https://arcazj.github.io/openbexi_timeline/) · [Data and models](docs/demos.md#live-demos)
 
 Click any screenshot to open that view in your browser. No installation required.
 
 | Explore a timeline | Try another view |
 | :---: | :---: |
+| [![Dinosaur models shown in perspective on a geological timeline](docs/ui/gallery/museum.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=museum)<br>**[3D dinosaur museum](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=museum)**<br>Explore all 224 genera. Select a model or switch to Scientific. | [![Monet’s paintings and life events on two time scales](docs/ui/gallery/garden.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=garden)<br>**[Monet’s life in paintings](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=garden)**<br>Open a painting and follow Monet from the coast to Giverny. |
 | [![Fossil ranges at the end of the Cretaceous](docs/ui/gallery/extinction.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=extinction)<br>**[The last dinosaurs](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=extinction)**<br>Which ranges reach the end of the Cretaceous? | [![Apollo records in the timeline and table](docs/ui/gallery/apollo.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration&story=apollo)<br>**[Missions to the Moon](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration&story=apollo)**<br>Compare key moments from Apollo 8, 11 and 13. |
-| [![Monet’s paintings and life events on two time scales](docs/ui/gallery/garden.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=garden)<br>**[Monet at Giverny](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=garden)**<br>Compare the years of his paintings with his age. | [![Periods and events across religious traditions](docs/ui/gallery/parallel.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions&story=parallel)<br>**[Parallel histories](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions&story=parallel)**<br>Compare three centuries across multiple traditions. |
-| [![Minute-by-minute chronology of the Dallas visit](docs/ui/gallery/arrival.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=jfk&story=arrival)<br>**[Dallas, 1963](https://arcazj.github.io/openbexi_timeline/demos.html?demo=jfk&story=arrival)**<br>Explore the morning of November 22 in local accounts. | [![Overlapping activities in a fictional schedule](docs/ui/gallery/overlap.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset&story=overlap)<br>**[A busy day](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset&story=overlap)**<br>Find concurrent tasks in a day of sample data. |
+| [![Periods and events across religious traditions](docs/ui/gallery/parallel.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions&story=parallel)<br>**[Parallel histories](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions&story=parallel)**<br>Compare three centuries across multiple traditions. | [![Overlapping activities in a fictional schedule](docs/ui/gallery/overlap.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset&story=overlap)<br>**[A busy day](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset&story=overlap)**<br>Find concurrent tasks in a day of sample data. |
 | [![Satellite visibility windows grouped by satellite](docs/ui/gallery/passes.jpg)](https://arcazj.github.io/openbexi_timeline/demos.html?demo=ephemeris&story=passes)<br>**[Satellite visibility](https://arcazj.github.io/openbexi_timeline/demos.html?demo=ephemeris&story=passes)**<br>Spot overlapping windows for two satellites. | [![An interactive timeline of fictional satellite launches and re-entries inside a host page](docs/ui/gallery/embedded.jpg)](https://arcazj.github.io/openbexi_timeline/demos/embedded-earth-orbit.html)<br>**[Embedded timeline](https://arcazj.github.io/openbexi_timeline/demos/embedded-earth-orbit.html)**<br>Select a launch and watch the host page respond. |
 <!-- LIVE_DEMOS:END -->
 
@@ -53,8 +49,7 @@ npm ci
 npm run demo
 ```
 
-Open the [local museum tour](http://localhost:8780/demos.html?demo=dinausaurs&story=museum)
-or the [sample schedule](http://localhost:8780/demos.html).
+Open the [local sample schedule](http://localhost:8780/demos.html). Use **Help** to choose another local dataset.
 
 ## Build your own timeline
 

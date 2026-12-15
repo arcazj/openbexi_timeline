@@ -72,9 +72,10 @@ Roughness defaults to **0.75**. An explicitly configured legacy
 ## Save and restore
 
 **Save perspective** stores the 3D viewpoint, lights and surfaces for the current
-user, model and page in this browser. It keeps **2D as the startup mode**. Saving
-while in 2D retains the last 3D viewpoint. Old saved preferences that requested a
-3D startup also open in 2D. Positions are relative to the board size so resizing
+user, model and page in this browser. Saving retains the last 3D viewpoint
+even when you switch to 2D. The regular timeline starts in 2D. The dinosaur
+demo opens in Museum mode by default, and `&museum=0` selects Scientific.
+Positions are relative to the board size so resizing
 can preserve the chosen view.
 
 **Restore saved** discards the current preview and restores the last saved settings.

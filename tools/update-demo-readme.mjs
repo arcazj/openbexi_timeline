@@ -38,14 +38,13 @@ export function buildDemoReadme(catalog, baseURL = 'https://arcazj.github.io/ope
     if (!resources) {
         const cell = card => `${picture(card)}<br>**[${escape(card.title)}](${url(card)})**<br>${escape(card.prompt)}`;
         const rows = [];
-        for (let i = 0; i < gallery.length; i += 2)
-            rows.push(`| ${gallery.slice(i,i+2).map(cell).join(' | ')} |`);
+        const cards = [feature, ...gallery];
+        for (let i = 0; i < cards.length; i += 2)
+            rows.push(`| ${cards.slice(i,i+2).map(cell).join(' | ')} |`);
         return [
             '<!-- LIVE_DEMOS:START -->',
-            `**[Open the 3D dinosaur museum](${url(feature)})** · [All live demos](${baseURL}) · [Data and models](docs/demos.md#live-demos)`, '',
-            picture(feature), '',
-            'Select a dinosaur to inspect it. Switch to **Scientific** to compare fossil ranges, or choose **Explore freely** to browse all 224 genera.', '',
             '## Choose a live demo', '',
+            `[All live demos](${baseURL}) · [Data and models](docs/demos.md#live-demos)`, '',
             'Click any screenshot to open that view in your browser. No installation required.', '',
             '| Explore a timeline | Try another view |', '| :---: | :---: |', ...rows,
             '<!-- LIVE_DEMOS:END -->'

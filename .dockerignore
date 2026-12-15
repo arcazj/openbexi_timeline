@@ -66,7 +66,6 @@ HBDS/**
 !HBDS/templates/models/demos/default-dataset.json
 !HBDS/templates/models/demos/dinausaurs.json
 !HBDS/templates/models/demos/ephemeris.json
-!HBDS/templates/models/demos/jfk.json
 !HBDS/templates/models/demos/monet.json
 !HBDS/templates/models/demos/religions.json
 !HBDS/templates/models/demos/space_exploration.json
@@ -82,7 +81,6 @@ HBDS/**
 !HBDS/templates/yaml/sources_earthquake.yml
 !HBDS/templates/yaml/test-data/default-dataset.yml
 !HBDS/templates/yaml/test-data/ephemeris.yml
-!HBDS/templates/yaml/test-data/jfk.yml
 !HBDS/templates/yaml/test-data/monet.yml
 !HBDS/templates/yaml/test-data/religions.yml
 !HBDS/templates/yaml/test-data/space_exploration.yml

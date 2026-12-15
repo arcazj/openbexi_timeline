@@ -30,22 +30,13 @@
       "recordCount": 127
     },
     {
-      "id": "jfk",
-      "title": "JFK chronology",
-      "description": "A minute-scale historical chronology with highlighted reference windows.",
-      "dataset": "json/test-data/jfk.json",
-      "model": "HBDS/templates/models/demos/jfk.json",
-      "reference": "docs/ui/overview/jfk-desktop.png",
-      "recordCount": 130
-    },
-    {
       "id": "monet",
       "title": "Claude Monet",
-      "description": "Life events, painting periods, original colors, and a secondary age scale.",
+      "description": "Explore 15 paintings alongside the people and places in Monet’s life. Compare each year with his age.",
       "dataset": "json/test-data/monet.json",
       "model": "HBDS/templates/models/demos/monet.json",
       "reference": "docs/ui/overview/monet-desktop.png",
-      "recordCount": 27
+      "recordCount": 35
     },
     {
       "id": "religions",

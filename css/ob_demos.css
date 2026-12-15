@@ -39,3 +39,97 @@ body.ob_demo_page { margin: 0; height: 100vh; height: 100dvh; display: grid; gri
     #demo-story { grid-template-columns:minmax(0,1fr); gap: 5px; font-size: 13px; max-height: 35dvh; overflow: auto; }
     .story-actions { justify-content: space-between; gap: 6px; font-size: 13px; }
 }
+
+/* The painting row occupies its own space so the chart and overview stay interactive. */
+.ob_demo_page:has(#monet-gallery:not([hidden])) { grid-template-rows: auto minmax(0,1fr); }
+.ob_demo_page:has(#demo-story):has(#monet-gallery:not([hidden])) { grid-template-rows: auto auto minmax(0,1fr); }
+#monet-gallery:not([hidden]) {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    gap: 6px;
+    align-items: center;
+    background: #173f3e;
+    padding: 0 10px;
+    border-top: 1px solid #ffffff26;
+}
+.monet-works {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-inline: contain;
+    padding: 12px 2px;
+    scrollbar-width: thin;
+    scrollbar-color: #7caaa0 transparent;
+}
+.monet-print {
+    position: relative;
+    flex: 0 0 calc((100% - 60px) / 6);
+    scroll-snap-align: start;
+    padding: 0;
+    min-width: 0;
+    font: 500 13px/1.4 system-ui,sans-serif;
+    color: white;
+    background: transparent;
+    cursor: zoom-in;
+    border: 0;
+    text-align: left;
+}
+.monet-print img {
+    display: block;
+    object-fit: cover;
+    width: 100%;
+    height: clamp(80px,14dvh,154px);
+    border-radius: 4px;
+}
+.monet-works img[src$="/camille-thumb.jpg"] { object-position: 50% 12%; }
+.monet-works img[src$="/parasol-thumb.jpg"] { object-position: 50% 5%; }
+.monet-print span { display:block; padding-top:5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.monet-print strong { position:absolute; top:7px; left:7px; background:#092728dc; border-radius:3px; padding:2px 6px; font-size:12px; }
+.monet-print:is(:hover,:focus-visible,[aria-pressed=true]) img { outline: 2px solid #f8d591; }
+.ob_record_details .monet-print { width:100%; background:#173f3e; padding:8px; border-radius:5px; }
+.ob_record_details .monet-print img { height:150px; object-fit:contain; }
+#monet-gallery > button, .monet-viewer button {
+    border: 1px solid #709690;
+    border-radius: 6px;
+    color: inherit;
+    background: transparent;
+    min-width: 38px;
+    min-height: 42px;
+    font: 600 20px/1 system-ui,sans-serif;
+    cursor: pointer;
+}
+#monet-gallery > button { color: white; font-size: 26px; }
+#monet-gallery :focus-visible { outline-color:#f8d591; outline-offset:0; }
+#monet-gallery > button:disabled, .monet-viewer button:disabled { opacity:.4; cursor:default; }
+#monet-gallery > button:enabled:hover, .monet-viewer button:enabled:hover { background:#f8d591; color:#173f3e; }
+.monet-viewer { padding:0; border:0; background:#fffaf1; color:#153e3a; width:min(1180px,94vw); max-height:92dvh; border-radius:10px; }
+.monet-viewer::backdrop { background:#071e20d9; }
+.monet-viewer article { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(335px,1fr); }
+.monet-viewer img { width:100%; height:100%; max-height:86dvh; min-height:0; object-fit:contain; background:#102727; align-self:center; }
+.monet-viewer article > div { padding:clamp(20px,2.5vw,36px); font:16px/1.52 system-ui,sans-serif; }
+.monet-viewer .monet-close { float:right; }
+.monet-viewer .monet-count { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.monet-viewer h2 { clear:both; margin:1em 0 12px; font:normal clamp(27px,2.7vw,40px)/1.05 Georgia,serif; }
+.monet-viewer strong, .monet-viewer .monet-credit, .monet-viewer a { font-size:14px; }
+.monet-viewer .monet-credit { margin-bottom:4px; }
+.monet-viewer a { color:#176257; text-underline-offset:3px; }
+.monet-viewer footer { display:flex; gap:8px; margin-top:24px; }
+.monet-viewer footer button:nth-child(2) { flex:1; font-size:14px; background:#173f3e; color:white; }
+@media (max-width:1120px) { .monet-print { flex-basis:calc((100% - 36px) / 4); } }
+@media (max-width:720px), (max-height:600px) {
+    #monet-gallery:not([hidden]) { padding:0 3px; gap:3px; }
+    #monet-gallery > button { min-width:32px; }
+    .monet-works { padding:6px 2px; gap:8px; }
+    .monet-print { flex-basis:126px; font-size:12px; }
+    .monet-print img { height:clamp(46px,10dvh,84px); }
+    .monet-print strong { top:3px; left:3px; padding:1px 4px; font-size:11px; }
+}
+@media (max-width:720px) {
+    .monet-viewer article { display:block; }
+    .monet-viewer img { height:36dvh; display:block; }
+    .monet-viewer h2 { margin-top:.6em; }
+    .monet-viewer .monet-close { position:absolute; top:8px; right:8px; color:white; background:#173f3e; }
+    .monet-viewer article > div { padding:12px 18px 20px; font-size:15px; }
+}

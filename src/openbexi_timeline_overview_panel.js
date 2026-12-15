@@ -334,8 +334,9 @@ function syncPanel(timeline, index, band, panels, position, count) {
     const bottom = Math.min(...regions.map(region => region.y - region.height / 2), 0);
     const searchActive=Boolean(timeline.ob_results?.state.query.trim());
     const stackedHeading=searchActive && viewportWidth<600;
-    const contentTop = stackedHeading ? 50 : 30;
-    const scaleY = (height - contentTop - 20) / Math.max(1, top - bottom);
+    // Leave space for the track even in a short, embedded overview.
+    const contentTop = Math.min(stackedHeading ? 50 : 30, height * 0.6);
+    const scaleY = Math.max(1, height - contentTop - 20) / Math.max(1, top - bottom);
     const y = value => contentTop + (top - value) * scaleY;
     const highlight=searchActive && timeline.ob_results?.state.highlight !== false;
     // Gestures defer data commits, so the existing arrays are stable. Avoid

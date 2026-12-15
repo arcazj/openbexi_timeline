@@ -1,8 +1,19 @@
 # Data-driven demos
 
 Choose a chapter below to open a preset time window. Use the chapter menu to
-jump to another scene. **Explore freely** returns to the original model and all
-its records. The chapter links work on the static site without a data service.
+jump to another scene. **Explore freely** leaves the tour. The chapter links work on the static site without a data service.
+
+The dinosaur museum opens in 3D. Select **Orbit** to rotate and zoom or choose
+**Scientific** for a flat view. The nine chapters change the time window and
+emphasize selected genera. All 224 remain available in the table until you
+apply a filter. A shared link can restore your filter and view. Add `&museum=0`
+to open a scientific view directly.
+
+In **Claude Monet**, scroll through the paintings or use the arrows at the ends
+of the row. Open a thumbnail to enlarge it. The left and right arrow keys move
+between works, **Escape** closes the viewer, and **Find on timeline** moves to
+the painting’s date. Select a painting on the timeline to open its illustrated
+details. See [image credits and research](monet.md).
 
 The dinosaur atlas uses **Ma** (millions of years ago). Read older dates on
 the left. Each bar represents an approximate interval from the historical
@@ -36,8 +47,7 @@ Each demo uses Timeline, Table and Split views with its own data, model and time
 | [Operations sample](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset)<br>Sessions, milestones, source colors, and maintenance and verification windows. | [Find the overlap](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset&story=overlap) · [Follow a recurring task](https://arcazj.github.io/openbexi_timeline/demos.html?demo=default-dataset&story=verify) | [Data](../json/test-data/default-dataset.json) · [Model](../HBDS/templates/models/demos/default-dataset.json) · [Screenshot](../docs/ui/overview/default-dataset-desktop.png) |
 | [Dinosaurs](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs)<br>Dinosaur fossil occurrence intervals with scientific and museum views, local genus models and labeled visual fallbacks. | [A walk through time](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=museum) · [One supercontinent](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=origins) · [A world pulling apart](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=continents) · [The age of giants](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=giants) · [Could they have met?](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=predators) · [The origins of flight](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=flight) · [The last days](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=extinction) · [Which dinosaurs survived?](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=survivors) · [From quarry to museum](https://arcazj.github.io/openbexi_timeline/demos.html?demo=dinausaurs&story=discovery) | [Data](../json/test-data/dinausaurs.json) · [Model](../HBDS/templates/models/demos/dinausaurs.json) · [Screenshot](../docs/ui/overview/dinausaurs-desktop.png) |
 | [Satellite ephemeris](https://arcazj.github.io/openbexi_timeline/demos.html?demo=ephemeris)<br>Orbital visibility sessions grouped by satellite. | [When is a satellite visible?](https://arcazj.github.io/openbexi_timeline/demos.html?demo=ephemeris&story=passes) · [A single satellite](https://arcazj.github.io/openbexi_timeline/demos.html?demo=ephemeris&story=repeat) | [Data](../json/test-data/ephemeris.json) · [Model](../HBDS/templates/models/demos/ephemeris.json) · [Screenshot](../docs/ui/overview/ephemeris-desktop.png) |
-| [JFK chronology](https://arcazj.github.io/openbexi_timeline/demos.html?demo=jfk)<br>A minute-scale historical chronology with highlighted reference windows. | [Arrival in Dallas](https://arcazj.github.io/openbexi_timeline/demos.html?demo=jfk&story=arrival) · [One afternoon](https://arcazj.github.io/openbexi_timeline/demos.html?demo=jfk&story=afternoon) | [Data](../json/test-data/jfk.json) · [Model](../HBDS/templates/models/demos/jfk.json) · [Screenshot](../docs/ui/overview/jfk-desktop.png) |
-| [Claude Monet](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet)<br>Life events, painting periods, original colors, and a secondary age scale. | [Along the Seine](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=river) · [The garden at Giverny](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=garden) | [Data](../json/test-data/monet.json) · [Model](../HBDS/templates/models/demos/monet.json) · [Screenshot](../docs/ui/overview/monet-desktop.png) |
+| [Claude Monet](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet)<br>Explore 15 paintings alongside the people and places in Monet’s life. Compare each year with his age. | [From Le Havre to the Salon](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=coast) · [Along the Seine](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=river) · [The garden at Giverny](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=garden) · [One subject, changing light](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=light) · [A pond without a horizon](https://arcazj.github.io/openbexi_timeline/demos.html?demo=monet&story=lilies) | [Data](../json/test-data/monet.json) · [Model](../HBDS/templates/models/demos/monet.json) · [Screenshot](../docs/ui/overview/monet-desktop.png) |
 | [Religious history](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions)<br>BCE/CE dates, duration and event bands, and overview context. | [Across the calendar boundary](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions&story=centuries) · [Parallel histories](https://arcazj.github.io/openbexi_timeline/demos.html?demo=religions&story=parallel) | [Data](../json/test-data/religions.json) · [Model](../HBDS/templates/models/demos/religions.json) · [Screenshot](../docs/ui/overview/religions-desktop.png) |
 | [Space exploration](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration)<br>A month-scale view with a yearly overview of the supplied space-history events. | [The race to orbit](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration&story=orbit) · [Three journeys to the Moon](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration&story=apollo) · [Beyond the Moon](https://arcazj.github.io/openbexi_timeline/demos.html?demo=space_exploration&story=voyager) | [Data](../json/test-data/space_exploration.json) · [Model](../HBDS/templates/models/demos/space_exploration.json) · [Screenshot](../docs/ui/overview/space_exploration-desktop.png) |
 
@@ -174,15 +184,15 @@ tooltips, while all eligible source records remain available for analysis.
 
 ## Reference images and source formats
 
-The original reference PNGs informed band colors, event/duration styles, highlighted windows and main-view focus scales. The catalog now links to [current application captures](ui/overview/README.md). JFK opens at 12:00-14:00 UTC-06:00 with five-minute ticks and the shot/time-of-death interval; its Overview shows the authored wider context on a linear axis. Religions separates the Jewish and Christian chronologies using source namespace metadata; its main scale expands the first century relative to BCE history, with a wider linear context in each Overview. Space exploration derives its initial Overview range from the main view and available records.
+The original reference PNGs informed band colors, event/duration styles, highlighted windows and main-view focus scales. The catalog now links to [current application captures](ui/overview/README.md). Religions separates the Jewish and Christian chronologies using source namespace metadata; its main scale expands the first century relative to BCE history, with a wider linear context in each Overview. Space exploration derives its initial Overview range from the main view and available records.
 
-Monet uses a uniform 1824–1916 main range with decade ticks, a gold age strip aligned to the November 14, 1840 birth date, and compact event rows with duration labels above thin bars. Its Overview uses the 105-year span specified by its context, centered on the main interval, with five-year ticks. All 27 source records remain loaded, including events outside the initial main range. The scale header, age strip, uncertainty styling, and Overview row fitting are model options shared by the renderer.
+Monet uses a uniform 1824–1916 main range with decade ticks, a gold age strip aligned to the November 14, 1840 birth date, and compact event rows with duration labels above thin bars. Its Overview uses the 105-year span specified by its context, centered on the main interval, with five-year ticks. All 35 source records remain loaded, including events outside the initial main range. The scale header, age strip, uncertainty styling, and Overview row fitting are model options shared by the renderer.
 
 Operations opens September 12 from 08:00 to 17:00 UTC, with extra space around 12:10–13:20 and a uniform full-day Overview. Its 48 records for that day keep their source colors and both highlight zones. All 1,008 records remain loaded and available through the table, search, and date navigation. These choices come from the model's range, context, focus, and label settings; the shared renderer has no Operations-specific branches.
 
 Dinosaurs opens at 240–62 Ma, centered on 151 Ma, with older ages on the left and younger ages on the right. Its shared Scientific and Museum modes add local genus artwork above exact occurrence bars, with readable labels below. Expandable visual clusters keep the broad view compact without changing the linear time axis. The docked Overview retains all 224 source records spanning 228–65 Ma. Search, filters, native pages and the table retain access to every record. See [record visuals](record-visuals.md) for configuration, asset provenance, screenshots and measured limitations.
 
-The supplied `jfk.json`, `monet.json`, `religions.json`, and `dinausaurs.json` contain legacy XML despite their suffix. Their catalog models declare `simile-xml`. The ephemeris file's trailing comma was removed so its contents are valid JSON. `default-dataset.json` is a snapshot with a `records` array and separate `zones`. The dinosaurs source uses millions of years ago, not calendar years; its model declares a descending numeric axis. The supplied filename `dinausaurs.json` is retained.
+The supplied `monet.json`, `religions.json`, and `dinausaurs.json` contain legacy XML despite their suffix. Their catalog models declare `simile-xml`. The ephemeris file's trailing comma was removed so its contents are valid JSON. `default-dataset.json` is a snapshot with a `records` array and separate `zones`. The dinosaurs source uses millions of years ago, not calendar years; its model declares a descending numeric axis. The supplied filename `dinausaurs.json` is retained.
 
 ## Add a demo
 
@@ -204,7 +214,7 @@ Structural validation covers dimensions, colors, band options, time units, ratio
 
 ## Hosting portability
 
-The [public gallery](https://arcazj.github.io/openbexi_timeline/) runs all seven demos on GitHub Pages. Its relative asset paths support the repository subdirectory. These demos use public JSON files and work without a backend data service.
+The [public gallery](https://arcazj.github.io/openbexi_timeline/) runs all catalog demos on GitHub Pages. Its relative asset paths support the repository subdirectory. These demos use public JSON files and work without a backend data service.
 
 Build and verify the same static site locally:
 
@@ -217,7 +227,7 @@ npm run pages:verify
 
 `pages:build` writes `dist/pages` using the reviewed public-file manifest and the exact browser dependency files referenced by the import map. It includes their license notices, help, public models, datasets, reference images and the HBDS Editor with its live preview. Server configuration, runtime files and local data are excluded. The generated gallery is `index.html`; `version.json` records the release and commit.
 
-The [Pages workflow](../.github/workflows/pages.yml) runs on pushes to `master`. It validates all seven demos and live model previews at desktop and narrow sizes under `/openbexi_timeline/`, then deploys the tested artifact. Repository **Settings > Pages > Source** must be **GitHub Actions**. The README demo table is generated with the public Pages URL; local use remains available through `npm run demo`.
+The [Pages workflow](../.github/workflows/pages.yml) runs on pushes to `master`. It validates all catalog demos and live model previews at desktop and narrow sizes under `/openbexi_timeline/`, then deploys the tested artifact. Repository **Settings > Pages > Source** must be **GitHub Actions**. The README demo table is generated with the public Pages URL; local use remains available through `npm run demo`.
 
 After deployment, check the actual public site with:
 

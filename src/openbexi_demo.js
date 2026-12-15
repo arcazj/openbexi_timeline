@@ -1,10 +1,27 @@
 import {OB_TIMELINE} from './openbexi_timeline.js';
-import {applyTimelineShareState} from './openbexi_timeline_share.js';
+import {applyTimelineShareState, captureTimelineViewState} from './openbexi_timeline_share.js';
 import {validateDemoCatalog} from './openbexi_timeline_model_validation.js';
 import {timelineValueToTime} from './openbexi_timeline_data_parser.js';
+import {installMonetGallery} from './openbexi_monet_gallery.js';
 import {chapterURL, stories} from './openbexi_demo_stories.js';
 
-function showChapter(workspace, demo, chapters, chapter) {
+function showChapter(workspace, demo, chapters, chapter, timeline) {
+    // Preserve deliberate searches and filters, but let the next chapter set its own dates.
+    const destination = item => {
+        const url = new URL(chapterURL(demo.id, item), location.href);
+        if (demo.id === 'dinausaurs') {
+            const state = captureTimelineViewState(timeline);
+            const keys = [];
+            if (state.filter) keys.push('filter', 'filterName');
+            if (state.search) keys.push('search', 'searchMode', 'results', 'highlight');
+            if (state.view !== 'timeline') keys.push('view');
+            for (const key of keys) url.searchParams.set(key, state[key]);
+            const museum = timeline.ob_scene[0].ob_camera_type === 'Perspective';
+            if (new URLSearchParams(location.search).has('museum') || museum !== chapter.museum)
+                url.searchParams.set('museum', museum ? '1' : '0');
+        }
+        return url.href;
+    };
     const index = chapters.indexOf(chapter);
     const guide = document.createElement('nav');
     guide.id = 'demo-story';
@@ -25,7 +42,7 @@ function showChapter(workspace, demo, chapters, chapter) {
         option.selected = item === chapter;
         choice.append(option);
     }
-    choice.onchange = () => location.assign(choice.value);
+    choice.onchange = () => location.assign(destination(chapters[choice.selectedIndex]));
     const copy = guide.querySelector('p');
     copy.textContent = chapter.text;
     if (chapter.source) {
@@ -39,6 +56,7 @@ function showChapter(workspace, demo, chapters, chapter) {
     const link = (label, item) => {
         const a = document.createElement('a');
         a.href = chapterURL(demo.id, item);
+        a.addEventListener('click', () => { a.href = destination(item); });
         a.textContent = label;
         guide.querySelector('.story-actions').append(a);
     };
@@ -99,29 +117,20 @@ export async function startDemoPage() {
     document.title = demo.title + ' — OpenBEXI Timeline';
     const chapters = stories[id] || [];
     const chapter = chapters.find(item => item.id === query.get('story'));
-    if (chapter) showChapter(workspace, demo, chapters, chapter);
     workspace.setAttribute('aria-label', demo.title + ' live timeline demo');
     status.textContent = 'Loading ' + demo.title + '…';
     const timeline = new OB_TIMELINE();
+    if (chapter) showChapter(workspace, demo, chapters, chapter, timeline);
     timeline.layoutHost = workspace;
     timeline.demoContext = {id: demo.id, title: demo.title, catalog, rootURL: root.href,
         datasetURL: new URL(demo.dataset, root).href, modelURL: new URL(demo.model, root).href};
     await timeline.loadModel(new URL(demo.model, root).href,
         {dataset: new URL(demo.dataset, root).href});
-    if (chapter) {
-        timeline.demoContext.story = chapter.id;
-        // Curated comparisons contain only a handful of records. Keep their labels separate.
-        if (timeline.rendering.recordVisuals.enabled) {
-            Object.assign(timeline.rendering.recordVisuals, {clusterPixels:0, gap:6, stageLaneDepth:58});
-            if (chapter.id === 'museum') {
-                Object.assign(timeline.rendering.recordVisuals, {stageRows:1, width:150, height:110, stageScale:1.8});
-                Object.assign(timeline.rendering.camera, {yaw:0, pitch:.55});
-            }
-        }
-    }
+    if (chapter) timeline.demoContext.story = chapter.id;
+    if (id === 'dinausaurs' && chapter) timeline.demoContext.highlights = new Set(chapter.names);
     applyTimelineShareState(timeline, chapter ? chapterState(chapter, timeline.modelDocument.dataSource?.time, query) : query);
-    if (chapter && timeline.rendering.recordVisuals.enabled &&
-        (query.has('museum') ? query.get('museum') === '1' : chapter.museum)) timeline.ob_perspective.setMode(true);
+    const museum = ['0','1'].includes(query.get('museum')) ? query.get('museum') === '1' : chapter?.museum ?? true;
+    if (id === 'dinausaurs' && museum) timeline.ob_perspective.setMode(true);
     const updateStatus = () => {
         const sessions = timeline.ob_scene[0].sessions;
         const events = (sessions.densityRecords || sessions.events).filter(event => !event.zone);
@@ -129,6 +138,7 @@ export async function startDemoPage() {
         status.dataset.state = 'ready';
     };
     timeline.ob_timeline_panel.addEventListener('timeline-rendered', updateStatus);
+    if (id === 'monet') installMonetGallery(timeline, workspace);
     installDemoLayout(timeline, workspace);
     updateStatus();
     return timeline;

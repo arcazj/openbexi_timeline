@@ -96,7 +96,7 @@ class NativeAPITests(unittest.TestCase):
     def test_every_public_catalog_normalizes_and_queries_with_stable_ids(self):
         result = self.request('GET', '/datasets', token=None)
         self.assertEqual(200, result.status_code, result.text)
-        counts = {'default-dataset': 1010, 'dinausaurs': 227, 'ephemeris': 127, 'jfk': 132, 'monet': 27, 'religions': 730, 'space_exploration': 1287}
+        counts = {'default-dataset': 1010, 'dinausaurs': 227, 'ephemeris': 127, 'monet': 35, 'religions': 730, 'space_exploration': 1287}
         self.assertEqual(counts, {v['id']: v['recordCount'] for v in result.json()['items']})
         for identity in counts:
             page = self.request('GET', f'/datasets/{identity}/events?limit=2', token=None)
@@ -146,11 +146,11 @@ class NativeAPITests(unittest.TestCase):
         self.assertEqual({'retained': True}, updated.json()['data']['extension'])
         self.assertNotIn('render', updated.json())
         persisted = Repository(ROOT, self.directory / 'api').read('synthetic')
-        self.assertEqual(28, len(persisted['events']))
+        self.assertEqual(36, len(persisted['events']))
         self.assertEqual('Updated', persisted['events'][-1]['data']['title'])
         deleted = self.request('DELETE', base + '/new-event', expected=updated.headers['etag'])
         self.assertEqual(204, deleted.status_code)
-        self.assertEqual(27, len(Repository(ROOT, self.directory / 'api').read('synthetic')['events']))
+        self.assertEqual(35, len(Repository(ROOT, self.directory / 'api').read('synthetic')['events']))
 
     def test_session_and_filter_crud(self):
         created = self.clone()

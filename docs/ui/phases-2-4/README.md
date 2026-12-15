@@ -78,7 +78,7 @@ No changes to authentication, provider query syntax or deployment are implied.
 | Dense synthetic fixture | [Uniform](dense-uniform.png), [Adaptive](dense-adaptive.png) |
 
 [capture.mjs](capture.mjs) starts a temporary loopback demo server, exercises the
-real controls and WebGL renderer, checks all seven catalog demos, saves captures,
+real controls and WebGL renderer, checks all catalog demos, saves captures,
 and closes browser/server resources. [capture.json](capture.json) records the
 browser, assertions, ranges, counts and selected maps. Run it from the repository
 root with `node docs/ui/phases-2-4/capture.mjs`; set `TIMELINE_CAPTURE_BROWSER` when

@@ -38,6 +38,21 @@ try {
         } else await expect(page.getByRole('button',{name:'Add a launch'})).toBeEnabled();
         await page.waitForLoadState('networkidle');
         await page.evaluate(() => document.fonts.ready);
+        if (card.demo === 'monet') {
+            await page.locator('.monet-works img').evaluateAll(images =>
+                Promise.all(images.filter(img => img.getBoundingClientRect().right > 0 &&
+                    img.getBoundingClientRect().left < innerWidth).map(img => img.decode())));
+        }
+        if (card.demo === 'dinausaurs') {
+            await expect.poll(() => page.evaluate(async () => {
+                const t = await (await import('/src/openbexi_demo.js')).demoReady;
+                const scene = t.ob_scene[0];
+                let models = 0;
+                scene.traverse(object => { if (object.userData.recordVisualKind === 'model') models++; });
+                return !scene.ob_filter_value && t.ob_results.snapshot.entries.length === 224 &&
+                    (scene.ob_camera_type !== 'Perspective' || models > 0);
+            }), {timeout:30000}).toBe(true);
+        }
         const scope = card.demo ? page : page.frameLocator('iframe');
         await expect(scope.locator('canvas').first()).toBeVisible();
         if (card.demo) console.log(card.demo,await page.evaluate(async()=>{

@@ -67,7 +67,7 @@ test('Help opens in the reserved demo panel, replaces descriptors and calendars,
 });
 
 test('Help renders configured resource groups and every catalog dataset with usable safe links', async () => {
-    const harness = await fixture('jfk');
+    const harness = await fixture('monet');
     try {
         const panel = await harness.open();
         await settle();
@@ -101,9 +101,9 @@ test('Help renders configured resource groups and every catalog dataset with usa
             }
         }
         const selector = panel.querySelector('select[aria-label="Local dataset"]');
-        assert.equal(selector.options.length, 7);
+        assert.equal(selector.options.length, catalog.demos.length);
         assert.deepEqual([...selector.options].map(option => option.value), catalog.demos.map(demo => demo.id));
-        assert.equal(selector.value, 'jfk');
+        assert.equal(selector.value, 'monet');
         assert.equal(anchor(panel, 'Open dataset'), undefined);
         const opened=[]; harness.timeline.openDataset=url=>opened.push(url);
         selector.value = 'dinausaurs';
@@ -292,7 +292,7 @@ test('Help reports unavailable resources while keeping Share and Diagnostics usa
         tab(panel, 'Share').click();
         assert.equal(new URL(panel.querySelector('[aria-label="Link to this view"]').value).searchParams.get('demo'), 'monet');
         tab(panel, 'Diagnostics').click();
-        assert.equal(JSON.parse(panel.querySelector('[aria-label="Timeline diagnostics"]').value).counts.records, 27);
+        assert.equal(JSON.parse(panel.querySelector('[aria-label="Timeline diagnostics"]').value).counts.records, 35);
         panel.querySelector('[aria-label="Close help"]').click();
         assert.equal(panel.isConnected, false);
     } finally { harness.close(); }

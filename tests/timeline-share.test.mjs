@@ -9,7 +9,8 @@ async function fixture(id) {
     const harness = await createTimelineHarness();
     const {OB_TIMELINE} = await harness.importModule('src/openbexi_timeline.js');
     const helpers = await harness.importModule('src/openbexi_timeline_share.js');
-    const demo = catalog.demos.find(entry => entry.id === id);
+    const demo = id === 'workshop' ? {id, model: 'tests/fixtures/focus.json', dataset: 'tests/fixtures/schedule.json'} :
+        catalog.demos.find(entry => entry.id === id);
     const timeline = new OB_TIMELINE();
     await timeline.loadModel(demo.model, {dataset: demo.dataset});
     timeline.demoContext = {id, catalog, selectedDemo: demo};
@@ -47,11 +48,11 @@ test('Share links round-trip numeric Ma time, view, search and overview without 
 });
 
 test('Shared historical calendar dates retain their instant and model display offset', async () => {
-    const {harness, timeline, buildTimelineShareURL, applyTimelineShareState} = await fixture('jfk');
+    const {harness, timeline, buildTimelineShareURL, applyTimelineShareState} = await fixture('workshop');
     try {
-        const instant = '1963-11-22T19:00:00.000Z';
+        const instant = '2025-11-22T19:00:00.000Z';
         applyTimelineShareState(timeline, new URLSearchParams({time: instant, view: 'table'}));
-        assert.equal(timeline.formatEventDate(timeline.ob_markerDate), '1963-11-22 13:00');
+        assert.equal(timeline.formatEventDate(timeline.ob_markerDate), '2025-11-22 13:00');
         assert.equal(new URL(buildTimelineShareURL(timeline)).searchParams.get('time'), instant);
         assert.equal(timeline.ob_views.mode, 'table');
     } finally { harness.close(); }

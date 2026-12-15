@@ -203,7 +203,7 @@ export class TimelinePerspective {
         try {
             localStorage.setItem(this.key,JSON.stringify({version:2,mode:'Orthographic',
                 camera:this.cameraState || null,appearance:this.appearance}));
-            this.message('3D perspective and appearance saved. The timeline will still open in 2D.');
+            this.message('3D perspective and appearance saved. The starting view stays the same.');
         } catch {this.message('The browser could not save these settings. Your preview is still available.',true);}
         this.syncFields();
     }
@@ -309,7 +309,7 @@ export class TimelinePerspective {
         surface.append(node('p','Metalness: 0 for a nonmetal surface, 1 for metal. Roughness: 0 for smooth reflections, 1 for a matte surface. These settings affect the view span and activities; icon artwork keeps its original colors.'));
         const actions=node('div',undefined,{class:'ob_perspective_actions'});
         actions.append(button('Save perspective',()=>this.save()),button('Restore saved',()=>this.restore()),button('Reset to defaults',()=>this.reset()));
-        this.notice=node('p','The timeline always opens in 2D. Enable 3D to use your saved perspective. Settings are stored for this user and model in this browser.',{role:'status'});
+        this.notice=node('p','Saved perspective settings apply in 3D. Settings are stored for this user and model in this browser.',{role:'status'});
         section.append(actions,this.notice);panel.append(section);this.syncFields();
     }
 

@@ -82,7 +82,7 @@ try{
     context.on('request',request=>requests.push({path:new URL(request.url()).pathname,method:request.method(),preview:request.frame().url().includes('model_preview.html')}));
     const page=primary=await context.newPage();await page.goto(base+'/openbexi_timeline.html');
     const frame=page.locator('iframe[data-hbds-tab="tab-alpha"]');await expect(frame).toBeVisible();
-    await expect.poll(()=>frame.evaluate(element=>element.contentWindow?.openbexiTimeline?.ob_results?.snapshot?.counts?.eligible?.events)).toBe(27);
+    await expect.poll(()=>frame.evaluate(element=>element.contentWindow?.openbexiTimeline?.ob_results?.snapshot?.counts?.eligible?.events)).toBe(35);
     await expect(page.locator('iframe[data-hbds-tab]')).toHaveCount(1);await expect(page.getByRole('tablist')).toHaveCount(0);assert.equal(requests.filter(r=>!r.preview&&r.path==='/json/test-data/monet.json').length,1);checked('one initial tab and one dataset request for 27 real records');
     const alphaUI=page.frameLocator('iframe[data-hbds-tab="tab-alpha"]');await alphaUI.getByRole('button',{name:'Filters',exact:true}).click();await expect(alphaUI.getByRole('checkbox',{name:'Show namespace Alpha timeline',exact:true})).toBeChecked();
     const datasetRequests=()=>requests.filter(r=>!r.preview&&r.path==='/json/test-data/monet.json').length;
@@ -100,7 +100,7 @@ try{
     await expect(alphaUI.getByRole('checkbox',{name:'Show namespace Alpha saved from browser',exact:true})).toBeVisible();await expect(frame).toHaveAttribute('data-original','alpha');assert.equal(datasetRequests(),1);checked('tab rename saves atomically and triggers no dataset reload');
     // Exercise per-frame persistence through the public single-tab navigation API.
     // Checkbox multi-selection and its aggregate frame have separate browser coverage.
-    await page.bringToFront();await alphaUI.locator('body').evaluate(()=>window.openbexiTimeline.namespaceNavigation.select('tab-beta'));const beta=page.locator('iframe[data-hbds-tab="tab-beta"]'),betaUI=page.frameLocator('iframe[data-hbds-tab="tab-beta"]');await expect.poll(()=>beta.evaluate(element=>element.contentWindow?.openbexiTimeline?.ob_results?.snapshot?.counts?.eligible?.events)).toBe(27);
+    await page.bringToFront();await alphaUI.locator('body').evaluate(()=>window.openbexiTimeline.namespaceNavigation.select('tab-beta'));const beta=page.locator('iframe[data-hbds-tab="tab-beta"]'),betaUI=page.frameLocator('iframe[data-hbds-tab="tab-beta"]');await expect.poll(()=>beta.evaluate(element=>element.contentWindow?.openbexiTimeline?.ob_results?.snapshot?.counts?.eligible?.events)).toBe(35);
     await expect(betaUI.locator('.ob_filter_panel')).toBeVisible();await expect(betaUI.getByRole('checkbox',{name:'Show namespace Beta timeline',exact:true})).toBeChecked();await expect(betaUI.locator('.ob_filter_build_section')).not.toHaveAttribute('open');
     await beta.evaluate(element=>{element.dataset.original='beta';element.contentWindow.openbexiTimeline.ob_views.setMode('table');});assert.equal(datasetRequests(),2);checked('second tab loads its dataset only when selected');
     await betaUI.locator('body').evaluate(()=>window.openbexiTimeline.namespaceNavigation.select('tab-alpha'));await expect(alphaUI.locator('.ob_filter_panel')).toBeVisible();await alphaUI.locator('body').evaluate(()=>window.openbexiTimeline.namespaceNavigation.select('tab-beta'));await expect(beta).toHaveAttribute('data-original','beta');await expect(betaUI.locator('.ob_filter_build_section')).not.toHaveAttribute('open');assert.equal(datasetRequests(),2);
@@ -114,7 +114,7 @@ try{
     await browser.close();browser=null;await stopServer();await startServer();const restarted=await configuration();assert.deepEqual(restarted.document.document,saved);checked('saved configuration survives a complete server restart');
     assert.deepEqual(browserErrors,[]);
     if(workspaceStartup){assert.equal(await fs.readFile(path.join(metadata,'workspace.json'),'utf8'),unrelatedWorkspace);checked('named workspace saves and restarts preserve the unrelated default workspace');}
-    const report={status:'passed',backend,checks,recordsPerTab:27,datasetRequests:{initial:1,afterTabRename:1,afterSecondTab:2,afterOneModelUpdate:3},browserErrors,durationMs:Date.now()-started};
+    const report={status:'passed',backend,checks,recordsPerTab:35,datasetRequests:{initial:1,afterTabRename:1,afterSecondTab:2,afterOneModelUpdate:3},browserErrors,durationMs:Date.now()-started};
     await fs.writeFile(path.join(root,native?'target/hbds-native-'+backend.toLowerCase()+'-browser.json':'target/hbds-browser-integration.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report,null,2));
 }catch(error){
     if(primary){console.error(JSON.stringify({checks,browserErrors,requests,frames:await primary.locator('iframe').evaluateAll(frames=>frames.map(frame=>{const timeline=frame.contentWindow.openbexiTimeline;return {url:frame.src,text:frame.contentDocument?.body?.innerText?.slice(0,1600),namespace:timeline?.hbdsNamespaceId,source:timeline?.modelDocument?.dataSource,localSource:timeline?.localSource,records:timeline?.staticData?.events?.length,error:timeline?.ob_results?.error?.message,counts:timeline?.ob_results?.snapshot?.counts};})).catch(()=>[])},null,2));await primary.screenshot({path:path.join(directory,'failure.png')}).catch(()=>{});}

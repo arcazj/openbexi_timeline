@@ -126,25 +126,25 @@ test('Religions uses historical context with tenfold detail and calendar-aligned
     } finally { harness.close(); }
 });
 
-test('JFK combines a two-hour detail view with month, day and nested half-hour context', async () => {
+test('Workshop schedule combines a two-hour detail view with month, day and nested half-hour context', async () => {
     const harness = await createTimelineHarness();
     try {
         const {OB_TIMELINE} = await harness.importModule('src/openbexi_timeline.js');
         const {bandTicks} = await harness.importModule('src/openbexi_timeline_ticks.js');
         const timeline = new OB_TIMELINE();
-        await timeline.loadModel('HBDS/templates/models/demos/jfk.json', {dataset: 'json/test-data/jfk.json'});
+        await timeline.loadModel('tests/fixtures/focus.json', {dataset: 'tests/fixtures/schedule.json'});
         const main = timeline.ob_viewport.fullBands.find(band => !band.name.includes('overview_'));
         const overview = timeline.ob_scene[0].bands.find(band => band.name.includes('overview_'));
         const local = (date, hour) => Date.parse(date + 'T' + hour + ':00-06:00');
-        assert.equal(main.timeScale.from, local('1963-11-22', '12:00'));
-        assert.equal(main.timeScale.to, local('1963-11-22', '14:00'));
-        const width = (from, to) => overview.timeScale.toPixel(local('1963-11-22', to)) - overview.timeScale.toPixel(local('1963-11-22', from));
+        assert.equal(main.timeScale.from, local('2025-11-22', '12:00'));
+        assert.equal(main.timeScale.to, local('2025-11-22', '14:00'));
+        const width = (from, to) => overview.timeScale.toPixel(local('2025-11-22', to)) - overview.timeScale.toPixel(local('2025-11-22', from));
         near(width('12:00', '12:30') / width('10:00', '10:30'), 1, 'The overview uses uniform real-time spacing');
         const mainTicks = bandTicks(main, main.timeScale.from, main.timeScale.to, -360);
         assert.equal(mainTicks[1].time - mainTicks[0].time, 5 * minute, 'The main chart retains five-minute ticks');
         const ticks = bandTicks(overview, overview.timeScale.from, overview.timeScale.to, -360);
         assert.ok(ticks.length > 2 && ticks.every(tick => tick.format === 'yyyy-MM'));
-        assert.equal(timeline.staticData.events.filter(event => !event.zone).length, 130);
+        assert.equal(timeline.staticData.events.filter(event => !event.zone).length, 5);
     } finally { harness.close(); }
 });
 

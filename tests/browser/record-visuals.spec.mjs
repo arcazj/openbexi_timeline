@@ -14,7 +14,7 @@ async function ready(page) {
     await expect.poll(()=>page.evaluate(async requested=>{
         const t=await(await import('/src/openbexi_demo.js')).demoReady,s=t.ob_scene[0],v=t.ob_viewport;
         const width=t.layoutHost.clientWidth-(v.panelOpen && !v.overlay?v.sideWidth:0);
-        return t.layoutHost.clientWidth===requested.width && t.layoutHost.clientHeight===requested.height &&
+        return t.layoutHost.clientWidth===requested.width && t.layoutHost.clientHeight + t.layoutHost.offsetTop === requested.height &&
             t.width===width && t.height===requested.height &&
             Boolean(t.recordVisuals) && !t.ob_results.pending && !t.ob_results.focusAnimation &&
             !t.ob_results.resizeQueued && s.ob_camera?.type===s.ob_camera_type+'Camera' &&
@@ -153,7 +153,7 @@ async function firstClick(page,point) {
 test('Dinosaur model uses one shared core canvas, native controls and all source records',async({page})=>{
     const errors=[],remote=[];page.on('pageerror',error=>errors.push(error.message));
     page.on('request',request=>{if(/^https?:/.test(request.url()) && !new URL(request.url()).hostname.match(/^(127\.0\.0\.1|localhost)$/))remote.push(request.url());});
-    await page.goto('/demos.html?demo=dinausaurs');await ready(page);
+    await page.goto('/demos.html?demo=dinausaurs&museum=0');await ready(page);
     await expect(page.locator('.da-atlas')).toHaveCount(0);
     await expect.poll(async()=>(await inspect(page)).visuals.length).toBeGreaterThan(0);
     const state=await inspect(page);
@@ -168,7 +168,7 @@ test('Dinosaur model uses one shared core canvas, native controls and all source
 });
 
 test('Stage mode uses upright models, raised lanes and a diagonal camera without altering source dates',async({page})=>{
-    await page.goto('/demos.html?demo=dinausaurs');await ready(page);
+    await page.goto('/demos.html?demo=dinausaurs&museum=0');await ready(page);
     const before=await page.evaluate(async()=>{const t=await(await import('/src/openbexi_demo.js')).demoReady;return JSON.stringify(t.staticData.events);});
     await chooseMode(page,'Museum');await waitForVisual(page,null,'model');
     const state=await page.evaluate(async()=>{
@@ -187,7 +187,7 @@ test('Stage mode uses upright models, raised lanes and a diagonal camera without
 
 test('Past and future sessions retain complete bars and labels across 2D and 3D time-window edges',async({page})=>{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.goto('/demos.html?demo=dinausaurs');await ready(page);
+    await page.goto('/demos.html?demo=dinausaurs&museum=0');await ready(page);
     const source=await page.evaluate(async()=>JSON.stringify((await(await import('/src/openbexi_demo.js')).demoReady).staticData));
     for(const mode of ['Scientific','Museum']) {
         await chooseMode(page,mode);

@@ -33,7 +33,7 @@ test('Published JSON Schemas and compiled validators accept every catalog model 
         assert.equal(validateDemoModel(model, {label: demo.model}), model);
         assert.equal(JSON.stringify(model), original);
     }
-    assert.equal(await validateDemoFiles(), 7);
+    assert.equal(await validateDemoFiles(), catalog.demos.length);
     execFileSync(process.execPath, ['tools/build-demo-validators.mjs', '--check'], {cwd: root, stdio: 'pipe'});
 });
 

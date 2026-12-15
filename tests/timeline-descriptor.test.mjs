@@ -41,7 +41,7 @@ test('Every demo preserves descriptor references from its source, including lega
                 const embedded=[...(sourceEvents[i]?.querySelectorAll('a[href]')||[])].filter(a=>a.getAttribute('href').trim());
                 if(record.data?.link) {
                     assert.ok(record.data.link.startsWith('https://'),demo.id+': primary references use HTTPS');
-                    assert.doesNotMatch(record.data.link,/internt\.nhm\.ac\.uk|accents-n-art\.com|Image:JFKmotorcade|Monet\.waterlilies\.500pix/);
+                    assert.doesNotMatch(record.data.link,/internt\.nhm\.ac\.uk|accents-n-art\.com|Monet\.waterlilies\.500pix/);
                 }
                 sourceReferences+=embedded.length+(record.data?.link?1:0);
                 if(!embedded.length&&!record.data?.link)continue;

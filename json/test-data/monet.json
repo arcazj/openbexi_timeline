@@ -1,33 +1,107 @@
-<data wiki-url="http://simile.mit.edu/shelf/" wiki-section="Simile Monet Timeline">
-<!--  Source:
-http://en.wikipedia.org/wiki/Monet
-http://www.accents-n-art.com/artists/claude-monet-biography.html
--->
-<event start="Nov 14 1840 00:00:00 GMT" title="Birth" image="monet.png" link="https://en.wikipedia.org/wiki/Claude_Monet"> Claude Monet, also known as Oscar-Claude Monet or Claude Oscar Monet was born to Adolphe and Louise-Justine Monet of 45 Rue Laffitte, in the 9th arrondissement of Paris. <p> He was christened as Oscar-Claude at the church of Notre-Dame-de-Lorette. His father wanted him to go into the family (grocery store) business, but Claude Monet wanted to become an artist. His mother was a singer, both parents were second-generation Parisians. </p> </event>
-<event start="1845" end="1846" title="Family moved to Le Havre, Normandy"> </event>
-<event start="Apr 01 1851 00:00:00 GMT" title="Entered Le Havre secondary school"> On the first of April 1851 Monet entered the Le Havre secondary school. He first became known locally for his charcoal caricatures, which he would sell for ten to twenty francs. Monet also undertook his first drawing lessons from Jean-Francois Ochard, a former student of Jacques-Louis David (1748 - 1825). On the beaches of Normandy, he met fellow artist Eugène Boudin, who became his mentor and taught him to use oil paints. Boudin taught Monet en plein air (outdoor) techniques for painting. </event>
-<event start="Jan 28 1857 00:00:00 GMT" title="Mother died"> On 28 January, 1857 his mother died. Now 16 years old, he left school and his widowed, childless aunt Marie-Jeanne took him into her home. </event>
-<event start="Jun 01 1861 00:00:00 GMT" latestStart="Jul 01 1861 00:00:00 GMT" earliestEnd="Jun 01 1863 00:00:00 GMT" end="Jul 01 1863 00:00:00 GMT" isDuration="true" title="Joined Cavalry in Algeria"> In June of 1861 Monet joined the First Regiment of African Light Cavalry in Algeria for two years of a seven-year commitment, but upon his contracting typhoid his aunt Madame Lecadre intervened to get him out of the army if he agreed to complete an art course at a university. It is also possible that the Dutch painter Johan Barthold Jongkind (whom Monet knew) may have prompted his aunt on this matter. </event>
-<event start="1862" end="1863" title="Joined studio of Charles Gleyre in Paris"> Disillusioned with the traditional art taught at universities, instead in 1862 he joined the studio of Charles Gleyre in Paris, where he met Pierre-Auguste Renoir, Frederic Bazille, and Alfred Sisley. Together they shared new approaches to art, which later came to be known as impressionism, featuring open spaces and light painted with thick brushstrokes. </event>
-<event start="1866" end="1867" title="Camille" icon="../../api/images/green-circle.png"> Monet's 1866 Camille or The Woman in the Green Dress (La Femme à la Robe Verte), which brought him recognition, depicted Camille Doncieux. Shortly thereafter Doncieux became pregnant and bore their first child, Jean. </event>
-<event start="1868" end="1869" title="Attempted suicide"> In 1868, Monet attempted suicide but failed to do so. </event>
-<event start="1870" end="1871" title="Took refuge in England"> During the Franco-Prussian War (1870–1871), Monet took refuge in England to avoid the conflict. There he studied the works of John Constable and J. M. W. Turner. </event>
-<event start="1871" latestStart="1872" earliestEnd="1878" end="1879" isDuration="true" title="Lived at Argenteuil, near Paris"> From 1871 to 1878 Monet lived at Argenteuil, a village on the Seine near Paris, and here were painted some of his best known works. </event>
-<event start="1872" end="1873" title="Impression, Sunrise" image="impression-sunrise.png" icon="../../api/images/green-circle.png" link="https://en.wikipedia.org/wiki/File:Claude_Monet,_Impression,_soleil_levant,_1872.jpg"> Upon returning to France, in 1872 (or 1873) he painted Impression, Sunrise (Impression, soleil levant) depicting a Le Havre landscape. It hung in the first impressionist exhibition in 1874 and is now displayed in the Musée Marmottan-Monet, Paris. From the painting's title, art critic Louis Leroy coined the term "impressionism", which he intended to be derogatory. </event>
-<event start="1870" end="1871" title="Married Doncieux"> In 1870, Monet and Doncieux married and in 1873 moved into a house in Argenteuil near the Seine River. </event>
-<event start="1873" end="1874" title="Monet's Garden at Argenteuil" icon="../../api/images/green-circle.png" image="http://www.accents-n-art.com/artwork/M00279ss.jpg" link="https://www.nga.gov/artworks/72138-artists-garden-argenteuil-corner-garden-dahlias"> Some of Claude Monet's best known work was done in Argenteuil, including one of his famous garden scenes Monet's Garden at Argenteuil which he painted in 1873. </event>
-<event start="1875" end="1879" title="The Seine at Argenteuil" icon="../../api/images/green-circle.png" image="http://www.accents-n-art.com/artwork/M00506ss.jpg" link="https://www.musee-orsay.fr/en/artworks/la-seine-argenteuil-10866"> He worked almost exclusively in Argenteuil from 1875 to 1878. The Seine at Argenteuil was one of his famous paintings during this period. The painting was recently featured in the hit movie Vanilla Sky, starring Tom Cruise and Cameron Diaz. </event>
-<event start="Mar 18 1878 00:00:00 GMT" title="Second son Michel born"> Monet and Doncieux had another son, Michel, on March 17, 1878. </event>
-<event start="1879" end="1880" title="Doncieux died"> Madame Monet died of tuberculosis in 1879. </event>
-<event start="Apr 01 1883 00:00:00 GMT" end="May 01 1883 00:00:00 GMT" title="Moved to Giverny with Alice Hoschedé"> Alice Hoschedé decided to help Monet by bringing up his two children together with her own. They lived in Poissy, which Monet hated. In April 1883 they moved to a house in Giverny, Eure, in Haute-Normandie, where he planted a large garden which he painted for the rest of his life. </event>
-<event start="1892" end="1893" title="Married Hoschedé"> Monet and Hoschedé married in 1892. </event>
-<event start="1880" latestStart="1900" earliestEnd="1880" end="1900" isDuration="true" title="'Series' painting"> In the 1880s and 1890s, Monet began "series" painting: paintings of one subject in varying light and viewpoints. His first series is of Rouen Cathedral from different points of view and at different times of the day. </event>
-<event start="1895" end="1896" title="Durand-Ruel gallery"> Twenty views of Monet's Rouen cathedral were exhibited at the Durand-Ruel gallery in 1895. </event>
-<event start="1889" end="1890" title="Water Lily Pond" icon="../../api/images/green-circle.png" image="water-lily-pond.png" link="https://www.nationalgallery.org.uk/paintings/claude-monet-the-water-lily-pond"> Monet was exceptionally fond of painting controlled nature: his own garden in Giverny, with its water lilies, pond and bridge. He also painted up and down the banks of the Seine. </event>
-<event start="1883" end="1909" isDuration="true" title="Painted landscapes and seascapes" color="#0a0" image="http://www.accents-n-art.com/artwork/M00358ss.jpg" link="https://en.wikipedia.org/wiki/San_Giorgio_Maggiore_at_Dusk"> Claude Monet made several trips to the Mediterranean between 1883 and 1908. During these visits he painted many landscapes and seascapes such as Bordighera. Famous landmarks were also a favorite subject for Monet in the Mediterranean. His paintings in Venice included the Grand Canal, Doges' Palace, and San Giorgio Maggiore. The Monet painting that was stolen in the movie The Thomas Crown Affair was San Giorgio Maggiore at Dusk. </event>
-<event start="1883" end="1884" title="The Artist's Garden in Giverny" icon="../../api/images/green-circle.png" image="http://www.accents-n-art.com/artwork/M00006ss.jpg" link="https://www.musee-orsay.fr/fr/oeuvres/le-jardin-de-lartiste-giverny-1176"> Monet moved to Giverny, France in 1883. Shortly after his arrival in Giverny, Claude began developing the famous garden that was the inspiration for many of his most famous paintings. The Artist's Garden in Giverny is one of the most popular paintings. His garden in Giverny grew to include a water garden and a japanese style bridge. Water lilies and the Japanese bridge were the subject of many Monet paintings. </event>
-<event start="1911" end="1912" title="Second wife died"> </event>
-<event start="1914" end="1915" title="Son Jean died"> </event>
-<event start="1923" end="1924" title="Underwent 2 cataract surgeries"> Cataracts formed on his eyes for which he underwent two surgeries in 1923. It is interesting to note that the paintings done while the cataracts affected his vision have a general reddish tone, which is a characteristic of the vision of cataract victims. It may also be that after his surgery, he was now able to see certain ultraviolet wavelengths of light that are normally excluded by the lens of the eye; this may have had an effect on the colors he perceived. After his operations he even repainted some of these paintings. </event>
-<event start="Dec 5 1926 00:00:00 GMT" title="Death"> Monet died December 5, 1926 at the age of 86 and is buried in the Giverny church cemetery. His famous home and garden with its waterlily pond and bridge at Giverny are a popular drawcard for tourists. In the house there are many examples of Japanese woodcut prints on the walls. </event>
+<data>
+  <event start="1840-11-14" title="Birth">
+    Oscar-Claude Monet was born in Paris. The age scale above the timeline counts from his birthday.
+  </event>
+  <event start="1845" title="Family moved to Le Havre, Normandy">
+    The port and the changing light of the Normandy coast became familiar sights to the young Monet.
+  </event>
+  <event start="1857" title="Mother died">
+    Louise-Justine Monet died while her son was still a teenager. His aunt Marie-Jeanne Lecadre encouraged his interest in drawing.
+  </event>
+  <event start="1858" title="Painting outdoors with Boudin">
+    As a teenager Monet sold caricatures in Le Havre. Eugène Boudin encouraged him to paint outdoors along the coast.
+  </event>
+  <event start="1861-06-01" title="Joined Cavalry in Algeria" end="1862-12-31" isDuration="true" latestStart="1861-07-01" earliestEnd="1862-01-01">
+    Military service took Monet to Algeria. Illness brought him back to Normandy in 1862. The endpoints are approximate.
+  </event>
+  <event start="1862" title="Studied with Charles Gleyre">
+    At Gleyre’s studio in Paris, Monet met Pierre-Auguste Renoir, Alfred Sisley and Frédéric Bazille.
+  </event>
+  <event start="1866" title="Camille" icon="../../api/images/green-circle.png" image="icon/monet/camille.jpg" link="https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Camille.JPG" artwork="Camille (The Woman in the Green Dress)" location="Paris" collection="Kunsthalle Bremen">
+    Camille Doncieux turns away, drawing the eye down the stripes of her green dress. The Paris Salon accepted the portrait in 1866. Four years later, Camille and Monet married.
+  </event>
+  <event start="1867" title="Garden at Sainte-Adresse" icon="../../api/images/green-circle.png" image="icon/monet/early.jpg" link="https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Jardin_%C3%A0_Sainte-Adresse.jpg" artwork="Garden at Sainte-Adresse" location="Sainte-Adresse" collection="The Metropolitan Museum of Art, New York">
+    From a terrace near Le Havre, the eye skips from flowers to passing ships. The two flagpoles tie the horizontal bands of garden, sea and sky together. Monet had grown up on this coast.
+  </event>
+  <event start="1867-08-08" title="Jean was born">
+    Jean, the first son of Monet and Camille Doncieux, later appeared with his mother in Woman with a Parasol.
+  </event>
+  <event start="1870-06-28" title="Married Camille Doncieux">
+    Camille had modeled for the green dress portrait. The couple married in Paris.
+  </event>
+  <event start="1870-09-01" title="Took refuge in London">
+    During the Franco-Prussian War the family went to England. Monet returned to London decades later to paint the Thames.
+  </event>
+  <event start="1871-12-01" title="Lived at Argenteuil, near Paris" end="1878-01-01" isDuration="true">
+    Monet worked on the Seine from a studio boat. At home he painted the garden, Camille and Jean.
+  </event>
+  <event start="1872" title="Impression, Sunrise" icon="../../api/images/green-circle.png" image="icon/monet/impression.jpg" link="https://commons.wikimedia.org/wiki/File:Claude_Monet%2C_Impression%2C_soleil_levant%2C_1872.jpg" artwork="Impression, Sunrise" location="Le Havre" collection="Musée Marmottan Monet, Paris">
+    A few strokes of orange lead from the sun to its reflection in the harbor. Monet exhibited the canvas in Paris in 1874. A critic seized on its title, giving Impressionism its name.
+  </event>
+  <event start="1873" title="The garden at Argenteuil" icon="../../api/images/green-circle.png" image="icon/monet/dahlias.jpg" link="https://www.nga.gov/artworks/72138-artists-garden-argenteuil-corner-garden-dahlias" artwork="The Artist’s Garden in Argenteuil (A Corner of the Garden with Dahlias)" location="Argenteuil" collection="National Gallery of Art, Washington">
+    A mass of dahlias almost hides the house. Monet had moved to Argenteuil with his family in 1871, and the garden became an outdoor studio just steps from his door.
+  </event>
+  <event start="1874-04-15" title="First Impressionist exhibition">
+    An independent group of artists opened an exhibition in the former Paris studio of photographer Nadar. Monet showed Impression, Sunrise.
+  </event>
+  <event start="1875" title="Woman with a Parasol" icon="../../api/images/green-circle.png" image="icon/monet/parasol.jpg" link="https://www.nga.gov/artworks/61379-woman-parasol-madame-monet-and-her-son" artwork="Woman with a Parasol – Madame Monet and Her Son" location="Argenteuil" collection="National Gallery of Art, Washington">
+    Camille looks down from a grassy ridge, with their son Jean behind her. Follow the breeze through her veil, her skirt and the long grass. Compare this fleeting pose with the formal portrait of 1866.
+  </event>
+  <event start="1877" title="Gare Saint-Lazare" icon="../../api/images/green-circle.png" image="icon/monet/station.jpg" link="https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Arrival_of_the_Normandy_Train%2C_Gare_Saint-Lazare_-_Google_Art_Project.jpg" artwork="Arrival of the Normandy Train, Gare Saint-Lazare" location="Paris" collection="Art Institute of Chicago">
+    Steam catches the light under the iron roof of a Paris station. Monet returned to the platforms to paint the scene repeatedly, years before his better-known series of rural subjects.
+  </event>
+  <event start="1878-03-17" title="Michel was born">
+    Camille and Monet’s second son Michel was born in Paris. The family moved to Vétheuil later that year.
+  </event>
+  <event start="1879-09-05" title="Camille died">
+    Camille died at Vétheuil, leaving Monet with their two young sons.
+  </event>
+  <event start="1881" title="The garden at Vétheuil" icon="../../api/images/green-circle.png" image="icon/monet/vetheuil.jpg" link="https://www.nga.gov/artworks/52189-artists-garden-vetheuil" artwork="The Artist’s Garden at Vétheuil" location="Vétheuil" collection="National Gallery of Art, Washington">
+    A staircase cuts a path between tall sunflowers. Monet arranged the garden at this rented home above the Seine before he had a garden of his own at Giverny.
+  </event>
+  <event start="1883" title="Moved to Giverny">
+    Monet rented a house in Giverny with Alice Hoschedé and their families. He bought it in 1890 and stayed there for the rest of his life.
+  </event>
+  <event start="1883" title="Painted landscapes and seascapes" end="1908" isDuration="true" color="#0a0">
+    From the Mediterranean coast to Venice, Monet traveled in search of new light. Between trips he returned to Giverny.
+  </event>
+  <event start="1890" title="Haystacks" icon="../../api/images/green-circle.png" image="icon/monet/stacks.jpg" link="https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Stacks_of_Wheat_%28End_of_Summer%29_-_1985.1103_-_Art_Institute_of_Chicago.jpg" artwork="Stacks of Wheat (End of Summer) · Haystacks" location="Giverny" collection="Art Institute of Chicago" end="1891-12-31" isDuration="true">
+    Farmers stacked sheaves of wheat near Monet’s home. He took several canvases into the field, switching between them as the light changed. In 1891 he showed fifteen views together in Paris.
+  </event>
+  <event start="1892-07-16" title="Married Alice Hoschedé">
+    Alice and Claude married in Giverny. The following year Monet began to develop his water garden.
+  </event>
+  <event start="1893" title="Created the water garden">
+    Monet acquired land across the railway from his house. He had a pond dug and added water lilies and a Japanese-style bridge.
+  </event>
+  <event start="1894" title="Rouen Cathedral" icon="../../api/images/green-circle.png" image="icon/monet/rouen.jpg" link="https://www.nga.gov/artworks/46654-rouen-cathedral-west-facade-sunlight" artwork="Rouen Cathedral, West Façade, Sunlight" location="Rouen" collection="National Gallery of Art, Washington">
+    From rooms opposite the cathedral, Monet studied the same carved façade at different hours. From a distance the stone looks solid. Up close, thick patches of color break it apart. He finished the series in his studio.
+  </event>
+  <event start="1897" title="The Seine at Giverny" icon="../../api/images/green-circle.png" image="icon/monet/seine.jpg" link="https://www.nga.gov/artworks/46655-seine-giverny" artwork="The Seine at Giverny" location="Giverny" collection="National Gallery of Art, Washington">
+    The riverbank and its reflection almost meet in the middle. Working from a boat early in the morning, Monet explored the way mist erases the boundary between water and land.
+  </event>
+  <event start="1899" title="The Japanese Footbridge" icon="../../api/images/green-circle.png" image="icon/monet/bridge.jpg" link="https://www.nga.gov/artworks/74796-japanese-footbridge" artwork="The Japanese Footbridge" location="Giverny" collection="National Gallery of Art, Washington">
+    Six years after acquiring land for a water garden, Monet framed the pond with the arch of his footbridge. Look for lily pads floating above the reflected trees. In later paintings even the bridge disappears.
+  </event>
+  <event start="1903" title="Houses of Parliament" icon="../../api/images/green-circle.png" image="icon/monet/parliament.jpg" link="https://www.nga.gov/artworks/46523-houses-parliament-sunset" artwork="The Houses of Parliament, Sunset" location="London" collection="National Gallery of Art, Washington">
+    Westminster is almost a silhouette. The sun and its reflection give the scene its shape, as they did in Le Havre. Monet worked on the Thames views in London and continued them at Giverny.
+  </event>
+  <event start="1908" title="Palazzo da Mula" icon="../../api/images/green-circle.png" image="icon/monet/venice.jpg" link="https://www.nga.gov/artworks/46657-palazzo-da-mula-venice" artwork="Palazzo da Mula, Venice" location="Venice" collection="National Gallery of Art, Washington">
+    Monet traveled to Venice with Alice in 1908. The palace fills the canvas, leaving little space for sky. Its arches seem to stretch and dissolve in the ripples of the Grand Canal.
+  </event>
+  <event start="1911-05-19" title="Alice died">
+    Alice died at Giverny. Monet’s eldest son Jean died less than three years later, in 1914.
+  </event>
+  <event start="1914" title="Water Lilies · Setting Sun" icon="../../api/images/green-circle.png" image="icon/monet/sunset.jpg" link="https://commons.wikimedia.org/wiki/File:Claude_Monet_-_The_Water_Lilies_-_Setting_Sun_-_Google_Art_Project.jpg" artwork="The Water Lilies – Setting Sun" location="Giverny" collection="Musée de l’Orangerie, Paris" end="1926-12-31" isDuration="true">
+    In his final years Monet worked on a series of enormous panels for France. Reflected branches curve through the evening light. The panels surround visitors in two oval rooms that opened in Paris in 1927.
+  </event>
+  <event start="1915" title="Water Lilies" icon="../../api/images/green-circle.png" image="icon/monet/nympheas.jpg" link="https://commons.wikimedia.org/wiki/File:Claude_Monet_Nympheas_1915_Musee_Marmottan_Paris.jpg" artwork="Water Lilies (Nymphéas)" location="Giverny" collection="Musée Marmottan Monet, Paris">
+    The horizon is gone. Patches of floating flowers mark the surface while reflections suggest the sky below it. This close view of the pond belongs to the years when Monet was planning a room-sized panorama.
+  </event>
+  <event start="1923" title="Cataract surgery">
+    Cataracts had changed Monet’s perception of color. After surgery on his right eye, he continued working on the large Water Lilies panels.
+  </event>
+  <event start="1926-12-05" title="Death">
+    Monet died at home in Giverny at the age of 86. His water garden continued to grow, and the great Water Lilies panels went on permanent display the following year.
+  </event>
 </data>

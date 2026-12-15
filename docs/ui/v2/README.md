@@ -27,7 +27,7 @@ npx playwright test tests/browser/viewport-v2.spec.mjs --project=desktop
 ```
 
 The test uses its own local fixture server. It checks page dimensions, plot/table
-overflow, all seven demos, keyboard focus, viewport resizing, and persistence of
+overflow, all catalog demos, keyboard focus, viewport resizing, and persistence of
 custom geometry. Node tests separately traverse every table page and every packed
 detail page, and check complete overview scope, session continuation, and anchors.
 The original validation totals, loading measurements, and reproduction commands are in

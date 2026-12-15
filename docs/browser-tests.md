@@ -1,6 +1,6 @@
 # Browser regression tests
 
-The Playwright suite runs all seven catalog demos in Chromium at 1440 × 900 and
+The Playwright suite runs all catalog demos in Chromium at 1440 × 900 and
 800 × 700, and then resizes each live page to 390 × 844. The real WebGL renderer,
 DOM, layout engine, and input handlers run in these tests. SwiftShader supplies
 repeatable software WebGL on machines without a physical GPU; this does not
@@ -128,7 +128,7 @@ npx playwright show-report
   The filter builder and removable labels preserve other criteria.
   Text, Pattern and Legacy share browser/server fixtures; checks cover invalid
   patterns, debounce, immediate Enter, mode changes and obsolete responses.
-  Back restores the previous range. The application starts in 2D.
+  Back restores the previous range. The regular timeline starts in 2D. The dinosaur museum starts in 3D.
 - Saved-view checks restore the visible range, selection, scale, filters, grouping
   and table presentation through browser-local named views and public demo links.
   Table/details checks cover sorting, column selection, CSV downloads across
@@ -181,7 +181,7 @@ npx playwright show-report
   changes to the originating timeline. Python tests cover authenticated server-file
   CRUD, validation, persistence, conflicts and references.
 
-The regular `npm run test:demos` suite also exercises all seven demos' responsive
+The regular `npm run test:demos` suite also exercises the catalog’s responsive
 layout, and covers detailed scale/projection and panel behavior in the DOM harness.
 
 Use the Chromium build installed for the locked Playwright dependency.

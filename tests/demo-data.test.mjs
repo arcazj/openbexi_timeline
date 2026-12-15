@@ -112,7 +112,7 @@ test('Historical dates, legacy colors and model annotations retain their meaning
         assert.equal(dataset.events.find(event => event.data.title === 'Camille').render.color, '#00aa22');
         assert.equal(dataset.events.find(event => event.data.title === 'Camille').end, undefined, 'An uncertain point event is not promoted to a duration');
         assert.ok(dataset.events.find(event => event.data.title === 'Joined Cavalry in Algeria').end);
-        assert.equal(dataset.events.filter(event => !event.zone).length, 27);
+        assert.equal(dataset.events.filter(event => !event.zone).length, 35);
         assert.equal(dataset.events.some(event => event.zone), false, 'The age strip is an axis annotation rather than a fabricated event');
         assert.equal(Date.parse(model.bands[0].secondaryScale.origin), Date.parse(dataset.events.find(event => event.data.title === 'Birth').start));
         assert.equal(formatTimelineDate('1870', 'elapsedYears', 0, '1840'), '30');
