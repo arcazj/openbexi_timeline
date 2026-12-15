@@ -30,6 +30,12 @@ def prepare(root, payload):
             if not (runtime / name).resolve().is_relative_to(runtime): raise ValueError('Invalid runtime path')
         bundle.extractall(runtime)
     (runtime / 'python313._pth').write_text('python313.zip\n.\nLib/site-packages\nimport site\n', encoding='ascii')
+    # Windows can register .mjs as text/plain, which browsers reject for modules.
+    # Override only the embedded interpreter's MIME map, leaving the registry alone.
+    with (runtime / 'sitecustomize.py').open('x', encoding='ascii') as settings:
+        settings.write("import mimetypes\n"
+                       "mimetypes.add_type('text/javascript', '.js')\n"
+                       "mimetypes.add_type('text/javascript', '.mjs')\n")
     manifest = json.loads((root / 'dist/collector/manifest.json').read_text())
     if {item['package'] for item in manifest['packages']} != PUBLIC: raise ValueError('Incomplete or nonpublic plugin build')
     wheels = []
@@ -64,7 +70,11 @@ def prepare(root, payload):
         (payload / (name + '.cmd')).write_text('@echo off\n"%~dp0python\\python.exe" ' + command + ' %*\nexit /b %errorlevel%\n', encoding='ascii')
     for directory in runtime.rglob('timeline_private_*'): raise ValueError('Private package entered Windows payload: ' + str(directory))
     subprocess.run([str(runtime / 'python.exe'), '-B', '-m', 'timeline_data_collector', '--version'], check=True)
-    subprocess.run([str(runtime / 'python.exe'), '-B', '-c', 'import openbexi_timeline_server.app, starlette, uvicorn'], check=True)
+    subprocess.run([str(runtime / 'python.exe'), '-B', '-c',
+                    'import mimetypes, openbexi_timeline_server.app, starlette, uvicorn\n'
+                    'for file in ("demo.js", "demo.mjs"):\n'
+                    '    if mimetypes.guess_file_type(file)[0] != "text/javascript":\n'
+                    '        raise RuntimeError("Invalid JavaScript MIME type for " + file)'], check=True)
     for file in runtime.rglob('*'):
         if file.suffix.lower() in {'.jar', '.class', '.java'}: raise ValueError('Java artifact entered Python runtime: ' + str(file))
     (runtime / 'RUNTIME-MANIFEST.json').write_text(json.dumps(dict(python=VERSION, python_sha256=PYTHON_SHA256,
