@@ -26,7 +26,8 @@ foreach ($file in @('package.json', 'favicon.ico', 'openbexi_timeline.html', 'op
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../release/windows/Start-OpenBEXI.ps1') -Destination $payload
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../release/windows/Start-Data-Collector.ps1') -Destination $payload
-& $Python (Join-Path $ProjectRoot 'tools/prepare-windows-collector.py') --root $ProjectRoot --payload $payload
+# Use the helper from this packaging workflow with the tagged source and wheels.
+& $Python (Join-Path $PSScriptRoot 'prepare-windows-collector.py') --root $ProjectRoot --payload $payload
 if ($LASTEXITCODE -ne 0) { throw 'Collector runtime packaging failed.' }
 if (!$Compiler) { $Compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe' }
 if (!(Test-Path -LiteralPath $Compiler)) { throw 'Set ISCC to the Inno Setup compiler, or use the Windows release workflow.' }

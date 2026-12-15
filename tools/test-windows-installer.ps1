@@ -14,6 +14,9 @@ $listener.Start(); $port = $listener.LocalEndpoint.Port; $listener.Stop()
 $launcher = $null
 $collectorLauncher = $null
 try {
+    # Check the interpreter installed by the setup program, before starting the server.
+    & (Join-Path $installDir 'python/python.exe') -B -c "import mimetypes, sys; sys.exit(0 if all(mimetypes.guess_file_type(name)[0] == 'text/javascript' for name in ('demo.js','demo.mjs')) else 1)"
+    if ($LASTEXITCODE -ne 0) { throw 'Installed JavaScript MIME mappings are incorrect.' }
     $launcher = Start-Process powershell.exe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$installDir\Start-OpenBEXI.ps1`"", '-NoBrowser', '-Port', $port, '-DataDirectory', "`"$dataDir`"" -WindowStyle Hidden -PassThru
     $ready = $false
     for ($attempt = 0; $attempt -lt 90; $attempt++) {
