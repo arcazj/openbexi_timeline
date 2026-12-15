@@ -20,7 +20,7 @@ async function resizeFullWindow(page,width,height) {
     await page.setViewportSize({width,height});
     await expect.poll(()=>page.evaluate(async()=>{
         const timeline=await(await import('/src/openbexi_demo.js')).demoReady;
-        return [timeline.width,timeline.height];
+        return [timeline.width,timeline.height+timeline.layoutHost.offsetTop];
     })).toEqual([width,height]);
     await ready(page);
 }
@@ -122,14 +122,20 @@ for(const demo of catalog.demos) test(demo.id+': full viewport and bounded pages
             const t=await(await import('/src/openbexi_demo.js')).demoReady,v=t.ob_viewport;
             const frame=t.ob_timeline_body_frame,header=t.ob_timeline_header.getBoundingClientRect();
             return {body:[document.body.scrollWidth,document.body.scrollHeight],frame:[frame.scrollWidth,frame.clientWidth,frame.scrollHeight,frame.clientHeight],
-                panel:[t.width,t.height],top:frame.getBoundingClientRect().top,headerBottom:header.bottom,
+                panel:[t.width,t.height],workspaceTop:t.layoutHost.offsetTop,
+                gallery:document.getElementById('monet-gallery')?.offsetHeight ?? 0,
+                top:frame.getBoundingClientRect().top,headerBottom:header.bottom,
                 pages:v.pages.length,pager:v.pager.getBoundingClientRect().bottom,
                 sum:v.detailHeight+v.headerHeight+v.pagerHeight+v.overviewHeight};
         });
-        expect(dimensions.body).toEqual([width,height]);expect(dimensions.panel).toEqual([width,height]);
+        expect(dimensions.body).toEqual([width,height]);
+        if(demo.id==='monet') expect(dimensions.gallery).toBeGreaterThan(0);
+        else expect(dimensions.gallery).toBe(0);
+        expect(dimensions.workspaceTop).toBe(dimensions.gallery);
+        expect(dimensions.panel).toEqual([width,height-dimensions.gallery]);
         expect(dimensions.frame[0]).toBe(dimensions.frame[1]);expect(dimensions.frame[2]).toBe(dimensions.frame[3]);
         expect(Math.abs(dimensions.top-dimensions.headerBottom)).toBeLessThanOrEqual(1);
-        expect(dimensions.sum).toBeLessThanOrEqual(height);
+        expect(dimensions.sum).toBeLessThanOrEqual(dimensions.panel[1]);
         if(dimensions.pages>1) expect(dimensions.pager).toBeLessThanOrEqual(height);
         if(demo.id==='default-dataset') await capture(page,width===1440?'timeline-desktop':width===390?'timeline-mobile':'timeline-narrow');
     }
