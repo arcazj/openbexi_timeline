@@ -74,8 +74,15 @@ jobs:
           "TIMELINE_TEST_MOSQUITTO=$broker" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Verify Python server and collector
         working-directory: source
+        # Windows profile temp paths can use 8.3 aliases. Keep fixture paths
+        # identical to the resolved paths used by the collector.
+        env:
+          TMPDIR: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: |
           python -m unittest discover -s tests/python -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/test-collector.py
       - run: npm run release:source
         working-directory: source
